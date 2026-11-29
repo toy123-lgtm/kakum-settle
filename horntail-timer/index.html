@@ -4,11 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>혼테일 타이머</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#131316;--bar:#1a1a1e;--card:#222227;--card2:#2f2f36;--line:#34343c;--text:#ececf1;--mute:#85858f;--acc:#5e5cff;--acc2:#7a78ff;--green:#10a56b;--red:#e5484d;--amber:#f5a524}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;min-height:100vh}
-button{font-family:inherit}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Jua","Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;min-height:100vh;font-synthesis:none}
+button,input,select{font-family:inherit}
+.btn,.timer .go,.party .ph,.timer .lb,.h2 h2,.ptitle h2,.cd .stp{font-weight:400}
+.btn{font-size:14px}.timer .lb{font-size:17px}.timer .go{font-size:16px}.h2 h2{font-size:23px}.ptitle h2{font-size:24px}
+.party>.ph{font-size:15px}.mem .top{font-size:14px}.mem .row button{font-size:14px;font-weight:400}
 header{display:flex;align-items:center;justify-content:center;height:52px;border-bottom:1px solid var(--line);font-size:19px;font-weight:700;gap:8px;background:var(--bg)}
 .sub{display:flex;gap:10px;align-items:center;justify-content:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--bar);color:var(--mute);font-size:14px;flex-wrap:wrap}
 .btn{border:0;border-radius:6px;padding:7px 14px;font-weight:700;font-size:13px;color:#fff;cursor:pointer;background:var(--card2)}
@@ -208,7 +214,7 @@ document.getElementById("resetCfg").onclick=()=>{store.cfg={};save();timers.leng
 
 /* 파티 */
 const TAGS={"비숍":"","손님":"guest","기타":"etc"};
-const mcfg=Object.assign({dead:600,res:1800},store.mcfg||{});
+const mcfg=Object.assign({dead:900,res:1800},store.mcfg||{});
 let cdRefs=[];
 const segs=s=>[...s].map(ch=>ch===":"?COLON:DIGIT[ch]).join("");
 function tickMembers(){
