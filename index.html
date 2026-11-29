@@ -195,7 +195,7 @@ function expenseRows(w,total){
   const mgr=String(s.manager||'').trim();
   if(num(s.distRate)>0 && mgr){
     const amt=Math.min(Math.floor(total*num(s.distRate)/100),num(s.distCap));
-    out.push({idx:-1,auto:true,type:'분배 인센',name:'분배 인센',to:mgr,amount:amt,
+    out.push({idx:-1,auto:true,type:'분배 인센',name:'분배 인센',to:String(s.distTo||'').trim()||mgr,amount:amt,
       note:'수수료 후 수익의 '+num(s.distRate)+'%, 상한 '+fmt(s.distCap)});
   }
   return out;
@@ -381,6 +381,7 @@ function seedWeek1115(){
 function blankWeek(label,from){
   const w={id:uid(),label:label,payer:'',settings:from?JSON.parse(JSON.stringify(from.settings)):emptySettings(),
     members:[],sales:[],expenses:[],purchases:[],memo:''};
+  delete w.settings.distTo;
   if(from) w.members=from.members.map(m=>Object.assign({},m,{r1:100,r2:100,adjust:0,paid:false}));
   return w;
 }
@@ -751,6 +752,11 @@ if(!Array.isArray(S.seedsDone)) S.seedsDone=[];
     S.seedsDone.push('pr-1129'); changed=true;
     const w4=S.weeks.find(w=>w.label==='11월 29일 회차');
     if(w4 && !w4.expenses.some(e=>e.type==='뿌리기')) w4.expenses.push({type:'뿌리기',name:'뿌리기 (쿠리니 1개)',to:'쿠리니',amount:500000,base:0,note:'개당 50만 × 1'});
+  }
+  if(!S.seedsDone.includes('dt-1129')){
+    S.seedsDone.push('dt-1129'); changed=true;
+    const w4=S.weeks.find(w=>w.label==='11월 29일 회차');
+    if(w4) w4.settings.distTo='최쭌규';
   }
   if(changed){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
 })();
