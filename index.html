@@ -742,6 +742,11 @@ if(!Array.isArray(S.seedsDone)) S.seedsDone=[];
       S.weeks.push(nw);
     }
   }
+  if(!S.seedsDone.includes('pr-1129')){
+    S.seedsDone.push('pr-1129'); changed=true;
+    const w4=S.weeks.find(w=>w.label==='11월 29일 회차');
+    if(w4 && !w4.expenses.some(e=>e.type==='뿌리기')) w4.expenses.push({type:'뿌리기',name:'뿌리기 (쿠리니 1개)',to:'쿠리니',amount:500000,base:0,note:'개당 50만 × 1'});
+  }
   if(changed){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
 })();
 if(!S.weeks.find(w=>w.id===S.cur)) S.cur=S.weeks[0].id;
