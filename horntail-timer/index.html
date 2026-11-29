@@ -79,7 +79,7 @@ main{max-width:1180px;margin:0 auto;padding:28px 16px 70px}
 .timer{display:flex;background:var(--card);border-radius:12px;overflow:hidden;border:1px solid #3d3d52;height:114px}
 .timer .body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:8px 6px;min-width:0}
 .timer .lb{font-size:15px;font-weight:600;margin-bottom:8px;display:flex;gap:7px;align-items:center;white-space:nowrap}
-.timer .lb .em{font-size:16px}
+.timer .lb .em{font-size:16px}.nmx,.sect{cursor:text}.tin{font:inherit;color:inherit;background:#0003;border:1px solid #888;border-radius:6px;padding:1px 6px;min-width:6ch;max-width:14em}
 .tm{display:flex;align-items:center;justify-content:center;height:50px;cursor:pointer;color:#fff;font-size:46px;line-height:1}
 .d{display:inline-block;width:.62em;text-align:center}.c{display:inline-block;width:.32em;text-align:center;position:relative;top:-.06em}
 .tm input{font-family:inherit;font-size:28px;line-height:1;width:4.2em;background:#1b1b1f;color:var(--text);border:1px solid var(--acc);border-radius:6px;text-align:center;padding:6px}
@@ -216,6 +216,7 @@ let pend=false,deferred=false;
 function changed(){if(pend)return;pend=true;setTimeout(()=>{pend=false;renderAll()},0)}
 function renderAll(){
   timers.forEach(T=>T.sync());
+  DEFAULTS.forEach(S0=>{if(S0.he&&!S0.he.querySelector('input')){const t=secName(S0);if(S0.he.textContent!==t)S0.he.textContent=t}});
   const a=document.activeElement;
   if(a&&a.closest&&a.closest("#parties")&&(a.tagName==="INPUT"||a.tagName==="SELECT"))deferred=true;else renderParties();
   const dd=document.getElementById("dDur");if(dd&&document.activeElement!==dd)dd.value=fmt(g("mcfg/dead")??900);
@@ -228,23 +229,34 @@ function seed(){ // 처음 한 번만 기본 직업·스킬 등록
 }
 
 /* ===== 타이머 ===== */
+const secKey=S0=>"sec"+DEFAULTS.indexOf(S0);
+const secName=S0=>g(`cfg/${secKey(S0)}`)??S0.sec;
+function editText(el,cur,save,done){
+  if(el.querySelector("input"))return;
+  const inp=document.createElement("input");inp.value=cur;inp.maxLength=20;inp.className="tin";inp.style.width=Math.max(6,cur.length+2)+"ch";
+  el.textContent="";el.appendChild(inp);inp.focus();inp.select();
+  let fin=false;const ok=()=>{if(fin)return;fin=true;const v=inp.value.trim();if(v&&v!==cur)save(v);inp.remove();done()};
+  inp.onblur=ok;inp.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter")inp.blur();if(e.key==="Escape"){inp.value=cur;inp.blur()}};
+}
 const timers=[];
 function build(){
   const root=document.getElementById("sections");root.innerHTML="";
   DEFAULTS.forEach(S0=>{
     const sec=document.createElement("div");
-    sec.innerHTML=`<div class="h2"><span class="em">${S0.em}</span><h2>${S0.sec}</h2></div><div class="grid"></div>`;
+    sec.innerHTML=`<div class="h2"><span class="em">${S0.em}</span><h2 class="sect" title="클릭해서 이름 수정"></h2></div><div class="grid"></div>`;
     const grid=sec.querySelector(".grid");
+    const hs=sec.querySelector(".sect");S0.he=hs;hs.onclick=()=>editText(hs,secName(S0),v=>dbSet(`cfg/${secKey(S0)}`,v===S0.sec?null:v),()=>hs.textContent=secName(S0));
+    hs.textContent=secName(S0);
     S0.items.forEach(it=>{
       const T={id:it.id,name:it.n,shown:null,vrun:null,recS:null,editing:false,cyc:0,fin:false,warned:-1};
-      T.dur=()=>g(`cfg/${it.id}/d`)??it.d;
+      T.dur=()=>g(`cfg/${it.id}/d`)??it.d;T.nm=()=>g(`cfg/${it.id}/n`)??it.n;
       T.loop=()=>(g(`cfg/${it.id}/l`)??it.l)?1:0;
       const el=document.createElement("div");el.className="timer";
       el.innerHTML=`<div class="body"><button class="ic loop" title="반복(전원 공통)">${IC_LOOP}</button><button class="ic reset" title="초기화(처음 시간으로)">${IC_RESET}</button><button class="ic mute" title="이 기기에서 소리 끄기"></button>
-        <div class="lb"><span class="em">${S0.em}</span>${it.n}</div><div class="tm"></div><i class="bar"></i></div><button class="go">시작</button>`;
+        <div class="lb"><span class="em">${S0.em}</span><span class="nmx" title="클릭해서 이름 수정"></span></div><div class="tm"></div><i class="bar"></i></div><button class="go">시작</button>`;
       T.el=el;T.bar=el.querySelector(".bar");T.tm=el.querySelector(".tm");T.go=el.querySelector(".go");
-      T.bl=el.querySelector(".loop");T.br=el.querySelector(".reset");T.bm=el.querySelector(".mute");
-      T.sync=()=>{T.bl.classList.toggle("on",!!T.loop());const m=isMuted(T.id);T.bm.classList.toggle("on",m);T.bm.innerHTML=m?IC_OFF:IC_ON};
+      T.lbe=el.querySelector(".nmx");T.bl=el.querySelector(".loop");T.br=el.querySelector(".reset");T.bm=el.querySelector(".mute");
+      T.sync=()=>{if(!T.lbe.querySelector('input')){const t=T.nm();if(T.lbe.textContent!==t)T.lbe.textContent=t}T.bl.classList.toggle("on",!!T.loop());const m=isMuted(T.id);T.bm.classList.toggle("on",m);T.bm.innerHTML=m?IC_OFF:IC_ON};
       T.bl.onclick=()=>{const n=T.loop()?0:1;dbSet(`cfg/${T.id}/l`,n);if(g("timers/"+T.id))dbSet(`timers/${T.id}/l`,n)};
       T.bm.onclick=()=>{local.mute[T.id]=!isMuted(T.id);saveLocal();T.sync()};
       T.br.onclick=()=>dbSet("timers/"+T.id,null);
@@ -255,6 +267,7 @@ function build(){
         const ok=()=>{const v=parse(inp.value);if(v&&v>0)dbSet(`cfg/${T.id}/d`,v);T.editing=false;T.shown=null;setTime(T,fmt(T.dur()))};
         inp.onblur=ok;inp.onkeydown=e=>{if(e.key==="Enter")inp.blur();if(e.key==="Escape"){inp.value=fmt(T.dur());inp.blur()}};
       };
+      T.lbe.onclick=()=>editText(T.lbe,T.nm(),v=>dbSet(`cfg/${T.id}/n`,v===it.n?null:v),()=>T.sync());
       T.sync();grid.appendChild(el);timers.push(T);
     });
     root.appendChild(sec);
