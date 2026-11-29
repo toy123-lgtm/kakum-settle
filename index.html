@@ -244,12 +244,17 @@ function calc(w){
   const payer=String(w.payer||'').trim();
   let remain=payer?(holdings[payer]||0):0;
   if(payer && remain>0){
+    let H1=0,H2=0;
+    sales.forEach(r=>{ const h=String(r.holder||'').trim()||mgr; if(h!==payer) return; if(String(r.trt)==='1') H1+=r.net; else if(String(r.trt)==='2') H2+=r.net; });
+    const u1=S1>0?H1/S1:0, u2=S2>0?H2/S2:0;
+    let given=0;
     rows.forEach(r=>{
-      if(r.name===payer||r.deduct>0||r.total<=0) return;
-      const give=Math.min(r.total,remain); r.p1=give; remain-=give;
+      if(r.extra||r.name===payer||r.deduct>0) return;
+      r.p1=Math.floor(u1*pct(r.r1)+u2*pct(r.r2)+1e-6); given+=r.p1;
     });
     const me=rows.find(r=>r.name===payer);
-    if(me && me.total>0){ const give=Math.min(me.total,remain); me.p1=give; remain-=give; }
+    if(me && !me.deduct) me.p1=Math.max(0,remain-given);
+    remain=remain-sum(rows,r=>r.p1);
   }
   rows.forEach(r=>{ r.p2=r.total-r.p1; });
   const distributed=sum(rows,r=>r.share);
