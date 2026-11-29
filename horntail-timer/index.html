@@ -86,7 +86,7 @@ main{max-width:1180px;margin:0 auto;padding:28px 16px 70px}
 .timer .ic{position:absolute;top:10px;background:none;border:0;color:var(--text);opacity:.3;cursor:pointer;padding:0;line-height:0}
 .timer .ic svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .timer .ic:hover{opacity:.7}
-.timer .loop{left:12px}.timer .mute{right:12px}
+.timer .loop{left:12px}.timer .reset{left:40px}.timer .reset.on{opacity:.7}.timer.paused .tm{opacity:.5}.timer .mute{right:12px}
 .timer .loop.on{opacity:1;color:var(--acc2)}
 .timer .mute.on{opacity:1;color:var(--red)}
 .timer .go{width:80px;border:0;background:var(--acc);color:#fff;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s}
@@ -119,7 +119,7 @@ body.locked #gate{display:flex}
   <div class="ptitle"><h2>원정대 관리</h2><small id="cnt"></small></div>
   <div class="parties" id="parties"></div>
   <div id="sections"></div>
-  <div class="hint">시간을 누르면 수정 (mm:ss) · 반복 · 소리 끄기(이 기기만) · 타이머·파티·직업 설정은 공대원 전원에게 실시간으로 공유됩니다</div>
+  <div class="hint">시간을 누르면 수정 (mm:ss) · 정지=멈춘 시간에서 이어서, ↺=처음 시간으로 · 반복 · 소리 끄기(이 기기만) · 타이머·파티·직업 설정은 공대원 전원에게 실시간으로 공유됩니다</div>
 </main>
 <script>
 /* ===== 서버(실시간 DB) 설정 ===== */
@@ -149,6 +149,7 @@ const segs=s=>[...s].map(ch=>ch===":"?COLON:DIGIT[ch]).join("");
 function setTime(T,s){if(T.shown===s)return;T.shown=s;T.tm.innerHTML=segs(s)}
 
 const IC_LOOP='<svg viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>';
+const IC_RESET='<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>';
 const IC_ON='<svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
 const IC_OFF='<svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>';
 
@@ -239,16 +240,17 @@ function build(){
       T.dur=()=>g(`cfg/${it.id}/d`)??it.d;
       T.loop=()=>(g(`cfg/${it.id}/l`)??it.l)?1:0;
       const el=document.createElement("div");el.className="timer";
-      el.innerHTML=`<div class="body"><button class="ic loop" title="반복(전원 공통)">${IC_LOOP}</button><button class="ic mute" title="이 기기에서 소리 끄기"></button>
+      el.innerHTML=`<div class="body"><button class="ic loop" title="반복(전원 공통)">${IC_LOOP}</button><button class="ic reset" title="초기화(처음 시간으로)">${IC_RESET}</button><button class="ic mute" title="이 기기에서 소리 끄기"></button>
         <div class="lb"><span class="em">${S0.em}</span>${it.n}</div><div class="tm"></div><i class="bar"></i></div><button class="go">시작</button>`;
       T.el=el;T.bar=el.querySelector(".bar");T.tm=el.querySelector(".tm");T.go=el.querySelector(".go");
-      T.bl=el.querySelector(".loop");T.bm=el.querySelector(".mute");
+      T.bl=el.querySelector(".loop");T.br=el.querySelector(".reset");T.bm=el.querySelector(".mute");
       T.sync=()=>{T.bl.classList.toggle("on",!!T.loop());const m=isMuted(T.id);T.bm.classList.toggle("on",m);T.bm.innerHTML=m?IC_OFF:IC_ON};
       T.bl.onclick=()=>{const n=T.loop()?0:1;dbSet(`cfg/${T.id}/l`,n);if(g("timers/"+T.id))dbSet(`timers/${T.id}/l`,n)};
       T.bm.onclick=()=>{local.mute[T.id]=!isMuted(T.id);saveLocal();T.sync()};
-      T.go.onclick=()=>T.vrun?stopT(T):startT(T);
+      T.br.onclick=()=>dbSet("timers/"+T.id,null);
+      T.go.onclick=()=>T.vrun?pauseT(T):startT(T);
       T.tm.onclick=()=>{
-        if(T.vrun||T.editing)return;T.editing=true;
+        if(T.vrun||T.editing||g("timers/"+T.id))return;T.editing=true;
         const inp=document.createElement("input");inp.value=fmt(T.dur());T.tm.innerHTML="";T.tm.appendChild(inp);inp.focus();inp.select();
         const ok=()=>{const v=parse(inp.value);if(v&&v>0)dbSet(`cfg/${T.id}/d`,v);T.editing=false;T.shown=null;setTime(T,fmt(T.dur()))};
         inp.onblur=ok;inp.onkeydown=e=>{if(e.key==="Enter")inp.blur();if(e.key==="Escape"){inp.value=fmt(T.dur());inp.blur()}};
@@ -258,9 +260,18 @@ function build(){
     root.appendChild(sec);
   });
 }
-const startRec=T=>({s:{".sv":"timestamp"},d:T.dur(),l:T.loop()});
+function startRec(T){ // 멈춘 타이머면 남은 시간에서 이어서, 아니면 처음부터
+  const rec=g("timers/"+T.id);
+  if(rec&&rec.p!=null)return {s:Math.round(now()-((rec.d||T.dur())-rec.p)*1000),d:rec.d||T.dur(),l:rec.l?1:0};
+  return {s:{".sv":"timestamp"},d:T.dur(),l:T.loop()};
+}
 function startT(T){dbSet("timers/"+T.id,startRec(T))}
-function stopT(T){dbSet("timers/"+T.id,null)}
+function pauseT(T){ // 지금 남은 시간을 저장하고 멈춤
+  const rec=g("timers/"+T.id);if(!rec||!rec.s)return;
+  const dur=rec.d||T.dur(),el=(now()-rec.s)/1000;
+  let rem=rec.l?dur-(el-Math.floor(el/dur)*dur):dur-el;rem=Math.max(0,Math.min(dur,rem));
+  dbSet("timers/"+T.id,{p:rem,d:dur,l:rec.l?1:0});
+}
 function vis(T,running){
   if(T.vrun===running)return;T.vrun=running;
   T.go.textContent=running?"정지":"시작";T.el.classList.toggle("run",running);
@@ -271,6 +282,12 @@ function tick(){
   const t=now();
   timers.forEach(T=>{
     const rec=g("timers/"+T.id);
+    T.br.classList.toggle("on",!!rec);
+    if(rec&&rec.p!=null){ // 일시정지: 멈춘 시간 그대로 표시
+      const d=rec.d||T.dur();T.recS=null;vis(T,false);T.el.classList.add("paused");
+      setTime(T,fmt(rec.p));T.bar.style.width=Math.min(100,rec.p/d*100)+"%";return;
+    }
+    T.el.classList.remove("paused");
     if(!rec||!rec.s){T.recS=null;vis(T,false);if(!T.editing)setTime(T,fmt(T.dur()));return}
     const dur=rec.d||T.dur(),el=(t-rec.s)/1000;
     if(T.recS!==rec.s){T.recS=rec.s;T.cyc=rec.l?Math.floor(el/dur):0;T.fin=false;T.warned=-1}
