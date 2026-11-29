@@ -48,8 +48,7 @@ main{max-width:1180px;margin:0 auto;padding:28px 16px 70px}
 .mem.dead .nm{color:#ff6b70}
 .cd{position:relative;display:flex;align-items:center;gap:8px;background:#1b1b1f;border-radius:6px;padding:8px 9px;overflow:hidden}
 .cd small{font-size:10px;color:var(--mute);white-space:nowrap}
-.cd .t{flex:1;display:flex;justify-content:center;align-items:center;gap:2px;color:#fff;transform:skewX(-9deg)}
-.cd .t svg{height:17px;width:auto;fill:currentColor}
+.cd .t{flex:1;display:flex;justify-content:center;align-items:center;color:#fff;font-size:20px;line-height:1}
 .mem .row .cd .stp{border:0;background:none;color:var(--text);font-size:12px;font-weight:700;cursor:pointer;padding:0}
 .cd .pg{position:absolute;left:0;bottom:0;height:2px;background:#e8833a}
 .cnt-dead{color:#ff6b70}
@@ -65,9 +64,9 @@ main{max-width:1180px;margin:0 auto;padding:28px 16px 70px}
 .timer .body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:8px 6px;min-width:0}
 .timer .lb{font-size:15px;font-weight:600;margin-bottom:8px;display:flex;gap:7px;align-items:center;white-space:nowrap}
 .timer .lb .em{font-size:16px}
-.tm{display:flex;align-items:center;justify-content:center;gap:5px;height:48px;cursor:pointer;color:#fff;transform:skewX(-9deg)}
-.tm svg{height:46px;width:auto;display:block;fill:currentColor}
-.tm input{transform:skewX(9deg);font:700 28px/1 ui-monospace,monospace;width:4.2em;background:#1b1b1f;color:var(--text);border:1px solid var(--acc);border-radius:6px;text-align:center;padding:6px}
+.tm{display:flex;align-items:center;justify-content:center;height:50px;cursor:pointer;color:#fff;font-size:46px;line-height:1}
+.d{display:inline-block;width:.62em;text-align:center}.c{display:inline-block;width:.32em;text-align:center;position:relative;top:-.06em}
+.tm input{font-family:inherit;font-size:28px;line-height:1;width:4.2em;background:#1b1b1f;color:var(--text);border:1px solid var(--acc);border-radius:6px;text-align:center;padding:6px}
 .timer .ic{position:absolute;top:10px;background:none;border:0;color:var(--text);opacity:.3;cursor:pointer;padding:0;line-height:0}
 .timer .ic svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .timer .ic:hover{opacity:.7}
@@ -125,13 +124,9 @@ if(!store.parties)store.parties=[[],[],[],[],[]];
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
 const parse=t=>{t=t.trim();let m=t.match(/^(\d+):(\d{1,2})$/);if(m)return +m[1]*60+ +m[2];m=t.match(/^\d+$/);return m?+t:null};
 
-/* 7-세그먼트 숫자 */
-const SEG={a:"6,5 11,0 45,0 50,5 45,10 11,10",d:"6,95 11,90 45,90 50,95 45,100 11,100",g:"6,50 11,45 45,45 50,50 45,55 11,55",
- b:"51,7 56,12 56,43 51,48 46,43 46,12",c:"51,52 56,57 56,88 51,93 46,88 46,57",
- e:"5,52 10,57 10,88 5,93 0,88 0,57",f:"5,7 10,12 10,43 5,48 0,43 0,12"};
-const MAP={0:"abcdef",1:"bc",2:"abged",3:"abgcd",4:"fgbc",5:"afgcd",6:"afgedc",7:"abc",8:"abcdefg",9:"abcdfg"};
-const DIGIT={};for(const n in MAP)DIGIT[n]=`<svg viewBox="0 0 56 100">${[...MAP[n]].map(k=>`<polygon points="${SEG[k]}"/>`).join("")}</svg>`;
-const COLON='<svg viewBox="0 0 12 100" style="margin:0 2px"><rect x="1" y="26" width="10" height="10"/><rect x="1" y="64" width="10" height="10"/></svg>';
+/* 숫자: 칸 폭을 고정해 숫자가 바뀌어도 흔들리지 않게 */
+const DIGIT={};for(let i=0;i<10;i++)DIGIT[i]=`<span class="d">${i}</span>`;
+const COLON='<span class="c">:</span>';
 function setTime(T,s){if(T.shown===s)return;T.shown=s;T.tm.innerHTML=[...s].map(ch=>ch===":"?COLON:DIGIT[ch]).join("")}
 
 /* 아이콘 */
