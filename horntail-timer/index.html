@@ -39,10 +39,16 @@ main{max-width:1180px;margin:0 auto;padding:28px 16px 70px}
 .mem .row{display:flex;flex-direction:column;gap:6px}
 .mem .row button{border:0;border-radius:6px;padding:8px;background:var(--card2);color:var(--text);font-size:13px;font-weight:600;cursor:pointer}
 .mem .row button:hover{filter:brightness(1.15)}
-.mem.dead{border-color:var(--red)}
-.mem.dead .nm{text-decoration:line-through;color:var(--mute)}
-.mem.dead .bd{background:var(--red);color:#fff}
-.mem .br.used{opacity:.4;text-decoration:line-through}
+.mem.dead .nm{color:#ff6b70}
+.cd{position:relative;display:flex;align-items:center;gap:8px;background:#1b1b1f;border-radius:6px;padding:8px 9px;overflow:hidden}
+.cd small{font-size:10px;color:var(--mute);white-space:nowrap}
+.cd .t{flex:1;display:flex;justify-content:center;align-items:center;gap:2px;color:#fff;transform:skewX(-9deg)}
+.cd .t svg{height:17px;width:auto;fill:currentColor}
+.mem .row .cd .stp{border:0;background:none;color:var(--text);font-size:12px;font-weight:700;cursor:pointer;padding:0}
+.cd .pg{position:absolute;left:0;bottom:0;height:2px;background:#e8833a}
+.cnt-dead{color:#ff6b70}
+.vol .tin,.tin{width:54px;background:#1b1b1f;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px;text-align:center;font-size:12px}
+.timer .bar{position:absolute;left:0;bottom:0;height:3px;background:#e8833a;width:0}
 .add{border:1px dashed #3d3d46;border-radius:8px;padding:9px;text-align:center;color:var(--mute);font-size:12px;cursor:pointer;background:none;width:100%}
 .add:hover{color:var(--text);border-color:#55555f}
 .addf{display:flex;gap:4px;flex-wrap:wrap}
@@ -86,6 +92,7 @@ body.locked #gate{display:flex}
 <header>🐲 혼테일</header>
 <div class="sub"><span>입장과 동시에 눌러주세요.</span><button class="btn green" id="startAll">시작</button><button class="btn" id="resetAll">전체 초기화</button>
   <span class="vol">🔊<input type="range" id="vol" min="0" max="100"></span>
+  <span class="vol">사망 <input class="tin" id="dDur"> 리저 <input class="tin" id="rDur"></span>
   <button class="btn acc" id="testSnd">소리 테스트</button><button class="btn" id="resetCfg">설정 초기화</button></div>
 <main>
   <div class="ptitle"><h2>원정대 관리</h2><small id="cnt"></small></div>
@@ -149,8 +156,8 @@ function build(){
       const T={id:it.id,name:it.n,dur:c.d??it.d,loop:c.l??it.l,mute:c.m??0,end:0,run:false,warned:-1,shown:null};
       const el=document.createElement("div");el.className="timer";
       el.innerHTML=`<div class="body"><button class="ic loop" title="반복">${IC_LOOP}</button><button class="ic mute" title="소리 끄기"></button>
-        <div class="lb"><span class="em">${S.em}</span>${it.n}</div><div class="tm"></div></div><button class="go">시작</button>`;
-      T.el=el;T.tm=el.querySelector(".tm");T.go=el.querySelector(".go");
+        <div class="lb"><span class="em">${S.em}</span>${it.n}</div><div class="tm"></div><i class="bar"></i></div><button class="go">시작</button>`;
+      T.el=el;T.bar=el.querySelector(".bar");T.tm=el.querySelector(".tm");T.go=el.querySelector(".go");
       T.bl=el.querySelector(".loop");T.bm=el.querySelector(".mute");
       const sync=()=>{T.bl.classList.toggle("on",!!T.loop);T.bm.classList.toggle("on",!!T.mute);T.bm.innerHTML=T.mute?IC_OFF:IC_ON;
         if(!T.run){T.shown=null;setTime(T,fmt(T.dur))}};
@@ -168,8 +175,8 @@ function build(){
     root.appendChild(sec);
   });
 }
-function start(T){T.run=true;T.end=Date.now()+T.dur*1000;T.warned=-1;T.go.textContent="정지";T.el.classList.add("run");T.el.classList.remove("done","warn")}
-function stop(T){T.run=false;T.go.textContent="시작";T.el.classList.remove("run","warn");T.sync()}
+function start(T){T.run=true;T.end=Date.now()+T.dur*1000;T.warned=-1;T.go.textContent="정지";T.el.classList.add("run");T.el.classList.remove("done","warn");T.bar.style.width="100%"}
+function stop(T){T.run=false;T.go.textContent="시작";T.el.classList.remove("run","warn");T.bar.style.width="0";T.sync()}
 function tick(){
   const now=Date.now();
   timers.forEach(T=>{
@@ -184,6 +191,7 @@ function tick(){
       return;
     }
     setTime(T,fmt(rem));
+    T.bar.style.width=Math.min(100,rem/T.dur*100)+"%";
     const c=Math.ceil(rem);
     T.el.classList.toggle("warn",rem<=5);
     if(c<=3&&c!==T.warned&&T.dur>8){T.warned=c;if(!T.mute)beep(880,.12,.7,"square")}
@@ -200,22 +208,48 @@ document.getElementById("resetCfg").onclick=()=>{store.cfg={};save();timers.leng
 
 /* 파티 */
 const TAGS={"비숍":"","손님":"guest","기타":"etc"};
+const mcfg=Object.assign({dead:600,res:1800},store.mcfg||{});
+let cdRefs=[];
+const segs=s=>[...s].map(ch=>ch===":"?COLON:DIGIT[ch]).join("");
+function tickMembers(){
+  const now=Date.now();let redo=false;
+  cdRefs.forEach(({m,k,c})=>{
+    const rem=(m[k+"End"]-now)/1000;
+    if(rem<=0){m[k+"End"]=0;save();alarm();redo=true;return}
+    const t=fmt(rem);
+    if(c.dataset.s!==t){c.dataset.s=t;c.querySelector(".t").innerHTML=segs(t)}
+    c.querySelector(".pg").style.width=Math.min(100,rem/(m[k+"Tot"]||mcfg[k])*100)+"%";
+  });
+  if(redo)renderParties();
+}
+setInterval(tickMembers,250);
 function renderParties(){
   const root=document.getElementById("parties");root.innerHTML="";
-  let total=0;
+  let total=0,deadN=0;cdRefs=[];
   store.parties.forEach((P,pi)=>{
     total+=P.length;
     const d=document.createElement("div");d.className="party";
     d.innerHTML=`<div class="ph"><div>${pi+1}파티<span>${P.length}/6</span></div><button class="x" title="파티 비우기">✕</button></div>`;
     d.querySelector(".x").onclick=()=>{store.parties[pi]=[];save();renderParties()};
     P.forEach((m,mi)=>{
-      const e=document.createElement("div");e.className="mem"+(m.dead?" dead":"");
-      e.innerHTML=`<div class="top"><span class="tag ${TAGS[m.tag]||"etc"}">${m.tag}</span><span class="nm"></span><button class="del" title="삭제">⋮</button></div>
-        <div class="row"><button class="bd">🪦 사망</button><button class="br${m.used?" used":""}">✨ 리저렉션</button></div>`;
+      if(m.deadEnd>0)deadN++;
+      const e=document.createElement("div");e.className="mem"+(m.deadEnd>0?" dead":"");
+      e.innerHTML=`<div class="top"><span class="tag ${TAGS[m.tag]||"etc"}">${m.tag}</span><span class="nm"></span><button class="del" title="삭제">⋮</button></div><div class="row"></div>`;
       e.querySelector(".nm").textContent=m.name;
       e.querySelector(".del").onclick=()=>{P.splice(mi,1);save();renderParties()};
-      e.querySelector(".bd").onclick=()=>{m.dead=!m.dead;save();renderParties()};
-      e.querySelector(".br").onclick=()=>{m.used=!m.used;if(m.used)m.dead=false;save();renderParties()};
+      const row=e.querySelector(".row");
+      [["dead","사망","🪦 사망"],["res","리저렉션","✨ 리저렉션"]].forEach(([k,label,btnText])=>{
+        if(m[k+"End"]>0){
+          const c=document.createElement("div");c.className="cd";
+          c.innerHTML=`<small>${label}</small><span class="t"></span><button class="stp">정지</button><i class="pg"></i>`;
+          c.querySelector(".stp").onclick=()=>{m[k+"End"]=0;save();renderParties()};
+          row.appendChild(c);cdRefs.push({m,k,c});
+        }else{
+          const b=document.createElement("button");b.textContent=btnText;
+          b.onclick=()=>{const dur=mcfg[k];m[k+"End"]=Date.now()+dur*1000;m[k+"Tot"]=dur;save();renderParties()};
+          row.appendChild(b);
+        }
+      });
       d.appendChild(e);
     });
     if(P.length<6){
@@ -231,9 +265,14 @@ function renderParties(){
     }
     root.appendChild(d);
   });
-  document.getElementById("cnt").textContent="총 "+total+"명";
+  document.getElementById("cnt").innerHTML="총 "+total+"명"+(deadN?` · <span class="cnt-dead">사망 ${deadN}명</span>`:"");
+  tickMembers();
 }
 build();renderParties();
+[["dDur","dead"],["rDur","res"]].forEach(([id,k])=>{
+  const el=document.getElementById(id);el.value=fmt(mcfg[k]);
+  el.onchange=()=>{const v=parse(el.value);if(v&&v>0){mcfg[k]=v;store.mcfg=mcfg;save()}el.value=fmt(mcfg[k])};
+});
 
 /* 간이 비밀번호 게이트 (정적 페이지라 완전한 보안은 아님) */
 const PW_HASH="477239e30fd85380b09df0767a8519b7e5287905d3dd81b0fc2d78afd6657aa9",GK="ht-gate-ok";
