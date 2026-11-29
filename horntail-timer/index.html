@@ -111,17 +111,23 @@ body.locked #gate{display:flex}
 <body class="locked">
 <div id="gate"><form id="gateForm"><div class="gt">🐲 혼테일 타이머</div><input id="gateIn" type="password" inputmode="numeric" autocomplete="off" placeholder="비밀번호"><button class="btn acc" type="submit">입장</button><div id="gateErr"></div></form></div>
 <header>🐲 혼테일</header>
-<div class="sub"><span>입장과 동시에 눌러주세요.</span><button class="btn green" id="startAll">시작</button><button class="btn" id="resetAll">전체 초기화</button>
+<div class="sub"><span>입장과 동시에 눌러주세요.</span><span id="conn" style="font-size:12px">○ 연결 중…</span><button class="btn green" id="startAll">시작</button><button class="btn" id="resetAll">전체 초기화</button>
   <span class="vol">🔊<input type="range" id="vol" min="0" max="100"></span>
   <span class="vol">사망 <input class="tin" id="dDur"></span><button class="btn" id="jobBtn">직업·스킬 설정</button>
-  <button class="btn acc" id="testSnd">소리 테스트</button><button class="btn" id="resetCfg">설정 초기화</button></div>
+  <button class="btn acc" id="testSnd">소리 테스트</button><button class="btn" id="resetCfg">시간 설정 초기화</button></div>
 <main>
   <div class="ptitle"><h2>원정대 관리</h2><small id="cnt"></small></div>
   <div class="parties" id="parties"></div>
   <div id="sections"></div>
-  <div class="hint">시간을 누르면 수정 (mm:ss) · 반복 · 소리 끄기 · 설정은 이 브라우저에 저장됩니다</div>
+  <div class="hint">시간을 누르면 수정 (mm:ss) · 반복 · 소리 끄기(이 기기만) · 타이머·파티·직업 설정은 공대원 전원에게 실시간으로 공유됩니다</div>
 </main>
 <script>
+/* ===== 서버(실시간 DB) 설정 ===== */
+const QP=new URLSearchParams(location.search);
+const DBU=(()=>{const q=QP.get("db");try{if(q){const u=new URL(q);if(u.hostname==="localhost"||u.hostname==="127.0.0.1")return q.replace(/\/$/,"")}}catch(e){}
+  return "https://horntail-timer-default-rtdb.asia-southeast1.firebasedatabase.app"})();
+const ROOM=(QP.get("room")||"horntail").replace(/[^\w-]/g,"")||"horntail";
+
 const DEFAULTS=[
  {sec:"공무",em:"⚡",items:[
   {id:"g1",n:"좌머리 공무",d:40,l:0},{id:"g2",n:"중머리 공무",d:40,l:0},{id:"g3",n:"우머리 공무",d:40,l:0}]},
@@ -132,159 +138,211 @@ const DEFAULTS=[
   {id:"t4",n:"단체 유혹",d:60,l:0},{id:"t5",n:"다크와이번 (1)",d:50,l:0},{id:"t6",n:"다크와이번 (2)",d:50,l:0},
   {id:"t7",n:"위협",d:60,l:1}]}
 ];
-const KEY="ht-timer-v1";
-let store={cfg:{},parties:null};
-try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)store=s}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
-if(!store.parties)store.parties=[[],[],[],[],[]];
+const DEFJOBS={"비숍":[["res","리저렉션",1800]],"히어로":[["enr","인레이지",0]],"바이퍼":[["tl","타임리프",0]],"섀도어":[["smk","연막탄",0]],"닼나":[],"나로":[],"보마":[],"신궁":[],"팔라딘":[],"손님":[],"기타":[]};
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
 const parse=t=>{t=t.trim();let m=t.match(/^(\d+):(\d{1,2})$/);if(m)return +m[1]*60+ +m[2];m=t.match(/^\d+$/);return m?+t:null};
 
 /* 숫자: 칸 폭을 고정해 숫자가 바뀌어도 흔들리지 않게 */
 const DIGIT={};for(let i=0;i<10;i++)DIGIT[i]=`<span class="d">${i}</span>`;
 const COLON='<span class="c">:</span>';
-function setTime(T,s){if(T.shown===s)return;T.shown=s;T.tm.innerHTML=[...s].map(ch=>ch===":"?COLON:DIGIT[ch]).join("")}
+const segs=s=>[...s].map(ch=>ch===":"?COLON:DIGIT[ch]).join("");
+function setTime(T,s){if(T.shown===s)return;T.shown=s;T.tm.innerHTML=segs(s)}
 
-/* 아이콘 */
 const IC_LOOP='<svg viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>';
 const IC_ON='<svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
 const IC_OFF='<svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>';
 
-/* 소리 */
+/* ===== 이 기기에만 저장되는 개인 설정(볼륨, 타이머별 소리 끄기) ===== */
+const LK="ht-local-v2";
+const local={vol:.9,mute:{}};
+try{Object.assign(local,JSON.parse(localStorage.getItem(LK)||"{}"))}catch(e){}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(local))}catch(e){}}
+const isMuted=id=>!!local.mute[id];
+
+/* ===== 소리 ===== */
 let ac=null;
-const audio=Object.assign({vol:.9},store.audio||{});
-function saveAudio(){store.audio=audio;save()}
 function beep(freq=880,dur=.15,vol=.5,type="triangle",at=0){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();
  const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=freq;o.type=type;
- const v=Math.max(.0002,vol*audio.vol);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ const v=Math.max(.0002,vol*local.vol);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
 function alarm(){[[1047,0],[1319,.16],[1568,.32],[1047,.6],[1319,.76],[1568,.92]].forEach(([f,a])=>beep(f,.28,.9,"square",a))}
 
-/* 타이머 */
+/* ===== 공유 상태(서버 시각 기준) ===== */
+let S={},offset=0,ready=false,connected=false;
+const now=()=>Date.now()+offset;
+const parts=p=>p.split("/").filter(Boolean);
+const g=p=>parts(p).reduce((o,k)=>o==null?undefined:o[k],S);
+function setIn(path,val){
+  const ps=parts(path);
+  if(!ps.length){S=(val&&typeof val==="object")?val:{};return}
+  let o=S;
+  for(let i=0;i<ps.length-1;i++){
+    if(o[ps[i]]==null||typeof o[ps[i]]!=="object"){if(val==null)return;o[ps[i]]={}}
+    o=o[ps[i]];
+  }
+  const k=ps[ps.length-1];
+  if(val==null)delete o[k];else o[k]=val;
+}
+function sv(v){ // 서버 시각 표시(.sv)를 지금(서버 기준) 시각으로 바꿔 화면에 먼저 반영
+  if(v&&typeof v==="object"){if(v[".sv"]==="timestamp")return now();const r={};for(const k in v)r[k]=sv(v[k]);return r}
+  return v;
+}
+function send(method,path,body){
+  fetch(`${DBU}/rooms/${ROOM}${path?"/"+path:""}.json`,{method,body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw 0}).catch(()=>setConn(false));
+}
+function dbSet(path,val){setIn(path,sv(val));changed();send("PUT",path,val)}
+function dbPatch(path,obj){for(const k in obj)setIn(path+"/"+k,sv(obj[k]));changed();send("PATCH",path,obj)}
+
+function setConn(ok){
+  connected=ok;const el=document.getElementById("conn");if(!el)return;
+  el.textContent=ok?"● 실시간 연결됨":"○ 연결 끊김 (재연결 중)";el.style.color=ok?"#3ddc97":"#ff6b70";
+}
+let es=null;
+function connect(){
+  try{es=new EventSource(`${DBU}/rooms/${ROOM}.json`)}catch(e){setConn(false);return}
+  es.onopen=()=>setConn(true);
+  es.onerror=()=>setConn(false);
+  es.addEventListener("put",e=>{const d=JSON.parse(e.data);setIn(d.path,d.data);ready=true;setConn(true);changed()});
+  es.addEventListener("patch",e=>{const d=JSON.parse(e.data),base=d.path==="/"?"":d.path;for(const k in d.data)setIn(base+"/"+k,d.data[k]);changed()});
+}
+async function syncClock(){
+  try{const t0=Date.now();const r=await fetch(`${DBU}/rooms/_t.json`,{method:"PUT",body:JSON.stringify({".sv":"timestamp"})});
+    const s=await r.json();const t1=Date.now();if(typeof s==="number")offset=s-(t0+t1)/2}catch(e){}
+}
+
+/* 변경이 생기면 한 번에 다시 그림 */
+let pend=false,deferred=false;
+function changed(){if(pend)return;pend=true;setTimeout(()=>{pend=false;renderAll()},0)}
+function renderAll(){
+  timers.forEach(T=>T.sync());
+  const a=document.activeElement;
+  if(a&&a.closest&&a.closest("#parties")&&(a.tagName==="INPUT"||a.tagName==="SELECT"))deferred=true;else renderParties();
+  const dd=document.getElementById("dDur");if(dd&&document.activeElement!==dd)dd.value=fmt(g("mcfg/dead")??900);
+  if(ready&&!g("meta/seeded"))seed();
+}
+document.addEventListener("focusout",()=>{if(deferred){deferred=false;setTimeout(renderParties,80)}});
+function seed(){ // 처음 한 번만 기본 직업·스킬 등록
+  const o={};Object.keys(DEFJOBS).forEach((j,i)=>{const sk={};DEFJOBS[j].forEach(([id,n,t],k)=>{sk[id]={n,t,o:k}});o[j]=sk&&Object.keys(sk).length?{o:i,sk}:{o:i}});
+  dbPatch("",{jobs:o,meta:{seeded:true}});
+}
+
+/* ===== 타이머 ===== */
 const timers=[];
 function build(){
   const root=document.getElementById("sections");root.innerHTML="";
-  DEFAULTS.forEach(S=>{
+  DEFAULTS.forEach(S0=>{
     const sec=document.createElement("div");
-    sec.innerHTML=`<div class="h2"><span class="em">${S.em}</span><h2>${S.sec}</h2></div><div class="grid"></div>`;
+    sec.innerHTML=`<div class="h2"><span class="em">${S0.em}</span><h2>${S0.sec}</h2></div><div class="grid"></div>`;
     const grid=sec.querySelector(".grid");
-    S.items.forEach(it=>{
-      const c=store.cfg[it.id]||{};
-      const T={id:it.id,name:it.n,dur:c.d??it.d,loop:c.l??it.l,mute:c.m??0,end:0,run:false,warned:-1,shown:null};
+    S0.items.forEach(it=>{
+      const T={id:it.id,name:it.n,shown:null,vrun:null,recS:null,editing:false,cyc:0,fin:false,warned:-1};
+      T.dur=()=>g(`cfg/${it.id}/d`)??it.d;
+      T.loop=()=>(g(`cfg/${it.id}/l`)??it.l)?1:0;
       const el=document.createElement("div");el.className="timer";
-      el.innerHTML=`<div class="body"><button class="ic loop" title="반복">${IC_LOOP}</button><button class="ic mute" title="소리 끄기"></button>
-        <div class="lb"><span class="em">${S.em}</span>${it.n}</div><div class="tm"></div><i class="bar"></i></div><button class="go">시작</button>`;
+      el.innerHTML=`<div class="body"><button class="ic loop" title="반복(전원 공통)">${IC_LOOP}</button><button class="ic mute" title="이 기기에서 소리 끄기"></button>
+        <div class="lb"><span class="em">${S0.em}</span>${it.n}</div><div class="tm"></div><i class="bar"></i></div><button class="go">시작</button>`;
       T.el=el;T.bar=el.querySelector(".bar");T.tm=el.querySelector(".tm");T.go=el.querySelector(".go");
       T.bl=el.querySelector(".loop");T.bm=el.querySelector(".mute");
-      const sync=()=>{T.bl.classList.toggle("on",!!T.loop);T.bm.classList.toggle("on",!!T.mute);T.bm.innerHTML=T.mute?IC_OFF:IC_ON;
-        if(!T.run){T.shown=null;setTime(T,fmt(T.dur))}};
-      T.sync=sync;
-      const persist=()=>{store.cfg[T.id]={d:T.dur,l:T.loop,m:T.mute};save()};
-      T.bl.onclick=()=>{T.loop=T.loop?0:1;persist();sync()};
-      T.bm.onclick=()=>{T.mute=T.mute?0:1;persist();sync()};
-      T.go.onclick=()=>T.run?stop(T):start(T);
-      T.tm.onclick=()=>{if(T.run||T.tm.querySelector("input"))return;
-        const inp=document.createElement("input");inp.value=fmt(T.dur);T.tm.innerHTML="";T.tm.appendChild(inp);inp.focus();inp.select();
-        const ok=()=>{const v=parse(inp.value);if(v&&v>0){T.dur=v;persist()}sync()};
-        inp.onblur=ok;inp.onkeydown=e=>{if(e.key==="Enter")inp.blur();if(e.key==="Escape"){inp.value=fmt(T.dur);inp.blur()}}};
-      sync();grid.appendChild(el);timers.push(T);
+      T.sync=()=>{T.bl.classList.toggle("on",!!T.loop());const m=isMuted(T.id);T.bm.classList.toggle("on",m);T.bm.innerHTML=m?IC_OFF:IC_ON};
+      T.bl.onclick=()=>{const n=T.loop()?0:1;dbSet(`cfg/${T.id}/l`,n);if(g("timers/"+T.id))dbSet(`timers/${T.id}/l`,n)};
+      T.bm.onclick=()=>{local.mute[T.id]=!isMuted(T.id);saveLocal();T.sync()};
+      T.go.onclick=()=>T.vrun?stopT(T):startT(T);
+      T.tm.onclick=()=>{
+        if(T.vrun||T.editing)return;T.editing=true;
+        const inp=document.createElement("input");inp.value=fmt(T.dur());T.tm.innerHTML="";T.tm.appendChild(inp);inp.focus();inp.select();
+        const ok=()=>{const v=parse(inp.value);if(v&&v>0)dbSet(`cfg/${T.id}/d`,v);T.editing=false;T.shown=null;setTime(T,fmt(T.dur()))};
+        inp.onblur=ok;inp.onkeydown=e=>{if(e.key==="Enter")inp.blur();if(e.key==="Escape"){inp.value=fmt(T.dur());inp.blur()}};
+      };
+      T.sync();grid.appendChild(el);timers.push(T);
     });
     root.appendChild(sec);
   });
 }
-function start(T){T.run=true;T.end=Date.now()+T.dur*1000;T.warned=-1;T.go.textContent="정지";T.el.classList.add("run");T.el.classList.remove("done","warn");T.bar.style.width="100%"}
-function stop(T){T.run=false;T.go.textContent="시작";T.el.classList.remove("run","warn");T.bar.style.width="0";T.sync()}
+const startRec=T=>({s:{".sv":"timestamp"},d:T.dur(),l:T.loop()});
+function startT(T){dbSet("timers/"+T.id,startRec(T))}
+function stopT(T){dbSet("timers/"+T.id,null)}
+function vis(T,running){
+  if(T.vrun===running)return;T.vrun=running;
+  T.go.textContent=running?"정지":"시작";T.el.classList.toggle("run",running);
+  if(!running){T.el.classList.remove("warn");T.bar.style.width="0"}
+}
+function ring(T){if(!isMuted(T.id))alarm();T.el.classList.remove("done");void T.el.offsetWidth;T.el.classList.add("done")}
 function tick(){
-  const now=Date.now();
+  const t=now();
   timers.forEach(T=>{
-    if(!T.run)return;
-    const rem=(T.end-now)/1000;
+    const rec=g("timers/"+T.id);
+    if(!rec||!rec.s){T.recS=null;vis(T,false);if(!T.editing)setTime(T,fmt(T.dur()));return}
+    const dur=rec.d||T.dur(),el=(t-rec.s)/1000;
+    if(T.recS!==rec.s){T.recS=rec.s;T.cyc=rec.l?Math.floor(el/dur):0;T.fin=false;T.warned=-1}
+    let rem;
+    if(rec.l){const c=Math.floor(el/dur);if(c>T.cyc){T.cyc=c;T.warned=-1;ring(T)}rem=dur-(el-c*dur)}else rem=dur-el;
     if(rem<=0){
-      setTime(T,"00:00");
-      if(!T.mute)alarm();
-      T.el.classList.remove("done");void T.el.offsetWidth;T.el.classList.add("done");
-      if(T.loop){T.end+=T.dur*1000;if(T.end<now)T.end=now+T.dur*1000;T.warned=-1}
-      else stop(T);
-      return;
+      if(!T.fin){T.fin=true;if(-rem<5)ring(T)}
+      vis(T,false);if(!T.editing)setTime(T,-rem<=3?"00:00":fmt(T.dur()));return;
     }
-    setTime(T,fmt(rem));
-    T.bar.style.width=Math.min(100,rem/T.dur*100)+"%";
-    const c=Math.ceil(rem);
-    T.el.classList.toggle("warn",rem<=5);
-    if(c<=3&&c!==T.warned&&T.dur>8){T.warned=c;if(!T.mute)beep(880,.12,.7,"square")}
+    vis(T,true);
+    if(!T.editing)setTime(T,fmt(rem));
+    T.bar.style.width=Math.min(100,rem/dur*100)+"%";
+    const c=Math.ceil(rem);T.el.classList.toggle("warn",rem<=5);
+    if(c>3)T.warned=-1;
+    if(c<=3&&c!==T.warned&&dur>8){T.warned=c;if(!isMuted(T.id))beep(880,.12,.7,"square")}
   });
 }
-setInterval(tick,100);
-const volEl=document.getElementById("vol");
-volEl.value=Math.round(audio.vol*100);
-volEl.oninput=()=>{audio.vol=volEl.value/100;saveAudio()};
-document.getElementById("testSnd").onclick=()=>alarm();
-document.getElementById("startAll").onclick=()=>{beep(0.0001,.01,.0001);timers.forEach(T=>{if(!T.run)start(T)})};
-document.getElementById("resetAll").onclick=()=>timers.forEach(T=>{stop(T);T.el.classList.remove("done")});
-document.getElementById("resetCfg").onclick=()=>{store.cfg={};save();timers.length=0;build()};
 
-/* 파티 */
-const DEFJOBS={"비숍":[{id:"res",n:"리저렉션",t:1800}],"히어로":[{id:"enr",n:"인레이지",t:0}],"바이퍼":[{id:"tl",n:"타임리프",t:0}],"섀도어":[{id:"smk",n:"연막탄",t:0}],"닼나":[],"나로":[],"보마":[],"신궁":[],"팔라딘":[],"손님":[],"기타":[]};
-const jobs=store.jobs||JSON.parse(JSON.stringify(DEFJOBS));
-const mcfg=Object.assign({dead:900},store.mcfg||{});
-function saveJobs(){store.jobs=jobs;save()}
+/* ===== 직업·스킬 / 파티 ===== */
 const tagCls=j=>j==="비숍"?"":j==="손님"?"guest":"etc";
-/* 이전 버전 데이터 이전 */
-store.parties.forEach(P=>P.forEach(m=>{
-  m.sk=m.sk||{};
-  if(m.deadEnd>0&&!m.d)m.d={end:m.deadEnd,tot:m.deadTot||mcfg.dead};
-  if(m.resEnd>0&&!m.sk.res)m.sk.res={end:m.resEnd,tot:m.resTot||1800};
-  delete m.deadEnd;delete m.deadTot;delete m.resEnd;delete m.resTot;delete m.dead;delete m.used;
-}));
-let cdRefs=[];
-const segs=s=>[...s].map(ch=>ch===":"?COLON:DIGIT[ch]).join("");
+const byO=(a,b)=>(a.o||0)-(b.o||0);
+const jobNames=()=>Object.entries(g("jobs")||{}).map(([n,v])=>({n,o:v&&v.o})).sort(byO).map(x=>x.n);
+const skillsOf=j=>Object.entries((g("jobs/"+j)||{}).sk||{}).map(([id,s])=>({id,...s})).sort(byO);
+const membersOf=pi=>Object.entries(g("parties/"+pi)||{}).map(([id,m])=>({id,...m})).sort(byO);
+const deadSec=()=>g("mcfg/dead")??900;
+let cdRefs=[];const fired=new Set();
 function tickMembers(){
-  const now=Date.now();let redo=false;
-  cdRefs.forEach(({o,c})=>{
-    const rem=(o.end-now)/1000;
-    if(rem<=0){o.end=0;save();alarm();redo=true;return}
-    const t=fmt(rem);
-    if(c.dataset.s!==t){c.dataset.s=t;c.querySelector(".t").innerHTML=segs(t)}
+  const t=now();let any=false;
+  cdRefs.forEach(({path,o,c})=>{
+    const rem=(o.end-t)/1000;
+    if(rem<=0){const key=path+":"+o.end;if(!fired.has(key)){fired.add(key);alarm();dbSet(path,null)}any=true;return}
+    const s=fmt(rem);
+    if(c.dataset.s!==s){c.dataset.s=s;c.querySelector(".t").innerHTML=segs(s)}
     c.querySelector(".pg").style.width=Math.min(100,rem/(o.tot||1)*100)+"%";
   });
-  if(redo)renderParties();
 }
-setInterval(tickMembers,250);
-function cdEl(label,o){
+function cdEl(label,path,o){
   const c=document.createElement("div");c.className="cd";
   c.innerHTML=`<small></small><span class="t"></span><button class="stp">정지</button><i class="pg"></i>`;
   c.querySelector("small").textContent=label;
-  c.querySelector(".stp").onclick=()=>{o.end=0;save();renderParties()};
-  cdRefs.push({o,c});return c;
+  c.querySelector(".stp").onclick=()=>dbSet(path,null);
+  cdRefs.push({path,o,c});return c;
 }
 function btnEl(text,fn,on){const b=document.createElement("button");b.textContent=text;if(on)b.className="on";b.onclick=fn;return b}
 function renderParties(){
   const root=document.getElementById("parties");root.innerHTML="";
   let total=0,deadN=0;cdRefs=[];
-  store.parties.forEach((P,pi)=>{
-    total+=P.length;
+  const jobs=jobNames();
+  for(let pi=0;pi<5;pi++){
+    const P=membersOf(pi);total+=P.length;
     const d=document.createElement("div");d.className="party";
     d.innerHTML=`<div class="ph"><div>${pi+1}파티<span>${P.length}/6</span></div><button class="x" title="파티 비우기">✕</button></div>`;
-    d.querySelector(".x").onclick=()=>{store.parties[pi]=[];save();renderParties()};
-    P.forEach((m,mi)=>{
-      m.sk=m.sk||{};
+    d.querySelector(".x").onclick=()=>{if(!P.length)return;dbSet("parties/"+pi,null)};
+    P.forEach(m=>{
+      const base=`parties/${pi}/${m.id}`;
       const dead=!!(m.d&&m.d.end>0);if(dead)deadN++;
       const e=document.createElement("div");e.className="mem"+(dead?" dead":"");
       e.innerHTML=`<div class="top"><select class="jsel tag ${tagCls(m.tag)}" title="직업 변경"></select><span class="nm"></span><button class="del" title="삭제">⋮</button></div><div class="row"></div>`;
       e.querySelector(".nm").textContent=m.name;
-      e.querySelector(".del").onclick=()=>{P.splice(mi,1);save();renderParties()};
-      const sel=e.querySelector(".jsel"),names=Object.keys(jobs);if(!names.includes(m.tag))names.push(m.tag);
+      e.querySelector(".del").onclick=()=>dbSet(base,null);
+      const sel=e.querySelector(".jsel"),names=jobs.slice();if(!names.includes(m.tag))names.push(m.tag);
       names.forEach(j=>{const o=document.createElement("option");o.textContent=j;o.selected=j===m.tag;sel.appendChild(o)});
-      sel.onchange=()=>{m.tag=sel.value;save();renderParties()};
+      sel.onchange=()=>{const v=sel.value;sel.blur();dbSet(base+"/tag",v)};
       const row=e.querySelector(".row");
-      if(dead)row.appendChild(cdEl("사망",m.d));
-      else row.appendChild(btnEl("🪦 사망",()=>{m.d={end:Date.now()+mcfg.dead*1000,tot:mcfg.dead};save();renderParties()}));
-      (jobs[m.tag]||[]).forEach(s=>{
-        const o=m.sk[s.id]||(m.sk[s.id]={});
+      if(dead)row.appendChild(cdEl("사망",base+"/d",m.d));
+      else row.appendChild(btnEl("🪦 사망",()=>{const s=deadSec();dbSet(base+"/d",{end:now()+s*1000,tot:s})}));
+      skillsOf(m.tag).forEach(s=>{
+        const o=(m.sk&&m.sk[s.id])||{},sp=`${base}/sk/${s.id}`;
         if(s.t>0){
-          if(o.end>0)row.appendChild(cdEl(s.n,o));
-          else row.appendChild(btnEl("✨ "+s.n,()=>{o.end=Date.now()+s.t*1000;o.tot=s.t;save();renderParties()}));
-        }else row.appendChild(btnEl((o.chk?"✔ ":"")+s.n,()=>{o.chk=!o.chk;save();renderParties()},o.chk));
+          if(o.end>0)row.appendChild(cdEl(s.n,sp,o));
+          else row.appendChild(btnEl("✨ "+s.n,()=>dbSet(sp,{end:now()+s.t*1000,tot:s.t})));
+        }else row.appendChild(btnEl((o.chk?"✔ ":"")+s.n,()=>dbSet(sp+"/chk",o.chk?null:true),o.chk));
       });
       d.appendChild(e);
     });
@@ -292,52 +350,79 @@ function renderParties(){
       const b=document.createElement("button");b.className="add";b.textContent="+ 파티원 추가";
       b.onclick=()=>{
         const f=document.createElement("div");f.className="addf";
-        f.innerHTML=`<select>${Object.keys(jobs).map(t=>`<option>${t}</option>`).join("")}</select><input placeholder="닉네임" maxlength="12"><button class="btn acc" style="padding:5px 9px">추가</button>`;
+        f.innerHTML=`<select>${jobs.map(t=>`<option>${t}</option>`).join("")}</select><input placeholder="닉네임" maxlength="12"><button class="btn acc" style="padding:5px 9px">추가</button>`;
         b.replaceWith(f);const inp=f.querySelector("input"),sel=f.querySelector("select");inp.focus();
-        const go=()=>{const v=inp.value.trim();if(!v)return;P.push({name:v,tag:sel.value,sk:{}});save();renderParties()};
-        f.querySelector("button").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};
+        const go=()=>{const v=inp.value.trim();if(!v)return;inp.blur();sel.blur();
+          const id="m"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+          dbSet(`parties/${pi}/${id}`,{name:v,tag:sel.value,o:now()})};
+        f.querySelector("button").onclick=go;inp.onkeydown=ev=>{if(ev.key==="Enter")go()};
       };
       d.appendChild(b);
     }
     root.appendChild(d);
-  });
+  }
   document.getElementById("cnt").innerHTML="총 "+total+"명"+(deadN?` · <span class="cnt-dead">사망 ${deadN}명</span>`:"");
   tickMembers();
 }
 
-/* 직업·스킬 설정 창 */
+/* 직업·스킬 설정 창 (전원 공통) */
 const mask=document.createElement("div");mask.className="mask";document.body.appendChild(mask);
 mask.onclick=e=>{if(e.target===mask)mask.classList.remove("on")};
 function drawCfg(){
   mask.innerHTML="";const p=document.createElement("div");p.className="panel";
-  p.innerHTML=`<div class="ptop"><b>직업·스킬 설정</b><button class="btn" id="cx">닫기</button></div><div class="note">시간이 00:00이면 쿨타임 없이 체크 표시만 하고, 시간을 넣으면 누를 때 카운트다운이 시작됩니다.</div><div class="jl"></div><div class="addj"><input placeholder="새 직업 이름" maxlength="8"><button class="btn acc">직업 추가</button></div>`;
+  p.innerHTML=`<div class="ptop"><b>직업·스킬 설정</b><button class="btn" id="cx">닫기</button></div><div class="note">공대 전원에게 같이 적용됩니다. 시간이 00:00이면 체크 표시만, 시간을 넣으면 누를 때 카운트다운이 시작됩니다.</div><div class="jl"></div><div class="addj"><input placeholder="새 직업 이름" maxlength="8"><button class="btn acc">직업 추가</button></div>`;
   p.querySelector("#cx").onclick=()=>mask.classList.remove("on");
   const jl=p.querySelector(".jl");
-  Object.keys(jobs).forEach(j=>{
+  jobNames().forEach(j=>{
     const box=document.createElement("div");box.className="jb";
     box.innerHTML=`<div class="jh"><span></span><button class="btn" data-a="dj">직업 삭제</button></div><div class="sl"></div><button class="btn" data-a="as">+ 스킬 추가</button>`;
     box.querySelector(".jh span").textContent=j;
-    box.querySelector("[data-a=dj]").onclick=()=>{delete jobs[j];saveJobs();drawCfg();renderParties()};
+    box.querySelector("[data-a=dj]").onclick=()=>{dbSet("jobs/"+j,null);drawCfg()};
     const sl=box.querySelector(".sl");
-    jobs[j].forEach((s,i)=>{
+    skillsOf(j).forEach(s=>{
+      const sp=`jobs/${j}/sk/${s.id}`;
       const r=document.createElement("div");r.className="sr";
       r.innerHTML=`<input class="sn" placeholder="스킬 이름"><input class="tin st" placeholder="mm:ss"><button class="btn" title="삭제">✕</button>`;
       const sn=r.querySelector(".sn"),st=r.querySelector(".st");sn.value=s.n;st.value=fmt(s.t);
-      sn.onchange=()=>{s.n=sn.value.trim()||s.n;sn.value=s.n;saveJobs();renderParties()};
-      st.onchange=()=>{const v=st.value.trim()===""?0:parse(st.value);s.t=v>0?v:0;st.value=fmt(s.t);saveJobs();renderParties()};
-      r.querySelector("button").onclick=()=>{jobs[j].splice(i,1);saveJobs();drawCfg();renderParties()};
+      sn.onchange=()=>{const v=sn.value.trim();if(v)dbSet(sp+"/n",v);else sn.value=s.n};
+      st.onchange=()=>{const v=st.value.trim()===""?0:parse(st.value);const t=v>0?v:0;st.value=fmt(t);dbSet(sp+"/t",t)};
+      r.querySelector("button").onclick=()=>{dbSet(sp,null);drawCfg()};
       sl.appendChild(r);
     });
-    box.querySelector("[data-a=as]").onclick=()=>{jobs[j].push({id:"k"+Math.random().toString(36).slice(2,7),n:"새 스킬",t:0});saveJobs();drawCfg();renderParties()};
+    box.querySelector("[data-a=as]").onclick=()=>{dbSet(`jobs/${j}/sk/k${Math.random().toString(36).slice(2,7)}`,{n:"새 스킬",t:0,o:now()});drawCfg()};
     jl.appendChild(box);
   });
-  p.querySelector(".addj .btn").onclick=()=>{const v=p.querySelector(".addj input").value.trim();if(v&&!jobs[v]){jobs[v]=[];saveJobs();drawCfg();renderParties()}};
+  p.querySelector(".addj .btn").onclick=()=>{const inp=p.querySelector(".addj input"),v=inp.value.trim().replace(/[.$#\[\]\/]/g,"");
+    if(v&&!(g("jobs")||{})[v]){dbSet("jobs/"+v,{o:now()});drawCfg()}};
   mask.appendChild(p);
 }
+
+/* ===== 상단 버튼 ===== */
+const volEl=document.getElementById("vol");
+volEl.value=Math.round(local.vol*100);
+volEl.oninput=()=>{local.vol=volEl.value/100;saveLocal()};
+document.getElementById("testSnd").onclick=()=>alarm();
 document.getElementById("jobBtn").onclick=()=>{drawCfg();mask.classList.add("on")};
+document.getElementById("startAll").onclick=()=>{
+  beep(0.0001,.01,.0001);
+  const o={};timers.forEach(T=>{if(!T.vrun)o[T.id]=startRec(T)});
+  if(Object.keys(o).length)dbPatch("timers",o);
+};
+document.getElementById("resetAll").onclick=()=>dbSet("timers",null);
+let rc=0;
+document.getElementById("resetCfg").onclick=e=>{
+  const b=e.currentTarget;
+  if(!rc){b.textContent="전원 시간 초기화? 한 번 더";rc=setTimeout(()=>{rc=0;b.textContent="시간 설정 초기화"},3000);return}
+  clearTimeout(rc);rc=0;b.textContent="시간 설정 초기화";dbSet("cfg",null);
+};
+{const el=document.getElementById("dDur");el.value=fmt(deadSec());
+ el.onchange=()=>{const v=parse(el.value);if(v&&v>0)dbSet("mcfg/dead",v);el.value=fmt(deadSec())}}
+
 build();renderParties();
-{const el=document.getElementById("dDur");el.value=fmt(mcfg.dead);
- el.onchange=()=>{const v=parse(el.value);if(v&&v>0){mcfg.dead=v;store.mcfg=mcfg;save()}el.value=fmt(mcfg.dead)}}
+connect();syncClock();setInterval(syncClock,300000);
+/* 백그라운드 탭에서도 정확히 울리도록 워커 타이머 사용 */
+function loop(){tick();tickMembers()}
+try{const w=new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),200)"],{type:"text/javascript"})));w.onmessage=loop}catch(e){setInterval(loop,200)}
 
 /* 간이 비밀번호 게이트 (정적 페이지라 완전한 보안은 아님) */
 const PW_HASH="477239e30fd85380b09df0767a8519b7e5287905d3dd81b0fc2d78afd6657aa9",GK="ht-gate-ok";
