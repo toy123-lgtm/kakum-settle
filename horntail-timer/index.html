@@ -111,10 +111,10 @@ body.locked #gate{display:flex}
 <body class="locked">
 <div id="gate"><form id="gateForm"><div class="gt">🐲 혼테일 타이머</div><input id="gateIn" type="password" inputmode="numeric" autocomplete="off" placeholder="비밀번호"><button class="btn acc" type="submit">입장</button><div id="gateErr"></div></form></div>
 <header>🐲 혼테일</header>
-<div class="sub"><span>입장과 동시에 눌러주세요.</span><span id="conn" style="font-size:12px">○ 연결 중…</span><button class="btn green" id="startAll">시작</button><button class="btn" id="resetAll">전체 초기화</button>
+<div class="sub"><span>입장과 동시에 눌러주세요.</span><span id="conn" style="font-size:12px">○ 연결 중…</span><button class="btn green" id="startAll">시작</button><button class="btn" id="resetAll" title="모든 타이머를 멈추고 처음 시간으로 되돌립니다(전원 적용)">전체 리셋</button>
   <span class="vol">🔊<input type="range" id="vol" min="0" max="100"></span>
   <span class="vol">사망 <input class="tin" id="dDur"></span><button class="btn" id="jobBtn">직업·스킬 설정</button>
-  <button class="btn acc" id="testSnd">소리 테스트</button><button class="btn" id="resetCfg">시간 설정 초기화</button></div>
+  <button class="btn acc" id="testSnd">소리 테스트</button><button class="btn" id="resetCfg" title="직접 바꾼 타이머 시간을 기본값(40초, 5분 등)으로 되돌립니다(전원 적용)">기본 시간 복원</button></div>
 <main>
   <div class="ptitle"><h2>원정대 관리</h2><small id="cnt"></small></div>
   <div class="parties" id="parties"></div>
@@ -429,8 +429,8 @@ document.getElementById("resetAll").onclick=()=>dbSet("timers",null);
 let rc=0;
 document.getElementById("resetCfg").onclick=e=>{
   const b=e.currentTarget;
-  if(!rc){b.textContent="전원 시간 초기화? 한 번 더";rc=setTimeout(()=>{rc=0;b.textContent="시간 설정 초기화"},3000);return}
-  clearTimeout(rc);rc=0;b.textContent="시간 설정 초기화";dbSet("cfg",null);
+  if(!rc){b.textContent="전원 기본 시간으로? 한 번 더";rc=setTimeout(()=>{rc=0;b.textContent="기본 시간 복원"},3000);return}
+  clearTimeout(rc);rc=0;b.textContent="기본 시간 복원";dbSet("cfg",null);
 };
 {const el=document.getElementById("dDur");el.value=fmt(deadSec());
  el.onchange=()=>{const v=parse(el.value);if(v&&v>0)dbSet("mcfg/dead",v);el.value=fmt(deadSec())}}
