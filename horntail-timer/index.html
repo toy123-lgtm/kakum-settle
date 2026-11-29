@@ -330,6 +330,7 @@ let cdRefs=[];const fired=new Set();
 function tickMembers(){
   const t=now();let any=false;
   cdRefs.forEach(({path,o,c})=>{
+    if(o.st>0){const s=fmt(Math.floor((t-o.st)/1000));if(c.dataset.s!==s){c.dataset.s=s;c.querySelector(".t").innerHTML=segs(s)}c.querySelector(".pg").style.width="0";c.classList.add("up");return}
     const rem=(o.end-t)/1000;
     if(rem<=0){const key=path+":"+o.end;if(!fired.has(key)){fired.add(key);alarm();dbSet(path,null)}any=true;return}
     const s=fmt(rem);
@@ -372,7 +373,10 @@ function renderParties(){
         if(s.t>0){
           if(o.end>0)row.appendChild(cdEl(s.n,sp,o));
           else row.appendChild(btnEl("✨ "+s.n,()=>dbSet(sp,{end:now()+s.t*1000,tot:s.t})));
-        }else row.appendChild(btnEl((o.chk?"✔ ":"")+s.n,()=>dbSet(sp+"/chk",o.chk?null:true),o.chk));
+        }else{
+          if(o.st>0)row.appendChild(cdEl(s.n,sp,o));
+          else row.appendChild(btnEl("✨ "+s.n,()=>dbSet(sp,{st:now()})));
+        }
       });
       d.appendChild(e);
     });
@@ -400,7 +404,7 @@ const mask=document.createElement("div");mask.className="mask";document.body.app
 mask.onclick=e=>{if(e.target===mask)mask.classList.remove("on")};
 function drawCfg(){
   mask.innerHTML="";const p=document.createElement("div");p.className="panel";
-  p.innerHTML=`<div class="ptop"><b>직업·스킬 설정</b><button class="btn" id="cx">닫기</button></div><div class="note">공대 전원에게 같이 적용됩니다. 시간이 00:00이면 체크 표시만, 시간을 넣으면 누를 때 카운트다운이 시작됩니다.</div><div class="jl"></div><div class="addj"><input placeholder="새 직업 이름" maxlength="8"><button class="btn acc">직업 추가</button></div>`;
+  p.innerHTML=`<div class="ptop"><b>직업·스킬 설정</b><button class="btn" id="cx">닫기</button></div><div class="note">공대 전원에게 같이 적용됩니다. 시간을 넣으면 누를 때 카운트다운이, 00:00이면 경과 시간(올라가는 타이머)이 시작됩니다.</div><div class="jl"></div><div class="addj"><input placeholder="새 직업 이름" maxlength="8"><button class="btn acc">직업 추가</button></div>`;
   p.querySelector("#cx").onclick=()=>mask.classList.remove("on");
   const jl=p.querySelector(".jl");
   jobNames().forEach(j=>{
