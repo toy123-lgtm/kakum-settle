@@ -4,89 +4,102 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>혼테일 타이머</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#18191d;--bar:#1f2025;--card:#26272e;--card2:#2f3038;--line:#33343c;--text:#e8e8ee;--mute:#8b8c98;--acc:#5b5bf0;--acc2:#7474ff;--green:#10a56b;--red:#e5484d;--amber:#f5a524}
+:root{--bg:#131316;--bar:#1a1a1e;--card:#222227;--card2:#2f2f36;--line:#34343c;--text:#ececf1;--mute:#85858f;--acc:#5e5cff;--acc2:#7a78ff;--green:#10a56b;--red:#e5484d;--amber:#f5a524}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;min-height:100vh}
-header{display:flex;align-items:center;justify-content:center;height:56px;border-bottom:1px solid var(--line);font-size:20px;font-weight:700;gap:8px}
-.sub{display:flex;gap:12px;align-items:center;justify-content:center;padding:12px;border-bottom:1px solid var(--line);background:var(--bar);color:var(--mute);font-size:14px;flex-wrap:wrap}
+button{font-family:inherit}
+header{display:flex;align-items:center;justify-content:center;height:52px;border-bottom:1px solid var(--line);font-size:19px;font-weight:700;gap:8px;background:var(--bg)}
+.sub{display:flex;gap:10px;align-items:center;justify-content:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--bar);color:var(--mute);font-size:14px;flex-wrap:wrap}
 .btn{border:0;border-radius:6px;padding:7px 14px;font-weight:700;font-size:13px;color:#fff;cursor:pointer;background:var(--card2)}
-.btn.green{background:var(--green)}.btn.red{background:#c23b40}.btn.acc{background:#8b4dff}
-main{max-width:1120px;margin:0 auto;padding:24px 16px 60px}
-.h2{display:flex;align-items:center;gap:10px;margin:28px 0 14px}
-.h2 h2{margin:0;font-size:20px}.h2 small{color:var(--mute)}
-.parties{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
-.party{background:var(--card);border-radius:10px;padding:10px;min-height:120px}
-.party>.ph{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:8px}
-.party>.ph span{color:var(--mute);font-weight:400;margin-left:4px}
-.ph .x{cursor:pointer;color:var(--mute);background:none;border:0;font-size:14px}
-.mem{border:1px solid var(--line);border-radius:8px;padding:6px;margin-bottom:6px;background:#2b2c34}
-.mem .top{display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:5px}
-.tag{font-size:10px;padding:1px 5px;border-radius:4px;background:#0f3d2e;color:#3ddc97;border:1px solid #1d6b50}
+.btn:hover{filter:brightness(1.15)}
+.btn.green{background:var(--green)}.btn.acc{background:#8b4dff}
+.vol{display:flex;align-items:center;gap:6px;color:var(--mute)}
+.vol input{width:90px;accent-color:var(--acc)}
+main{max-width:1180px;margin:0 auto;padding:28px 16px 70px}
+.h2{display:flex;align-items:center;justify-content:center;gap:10px;margin:30px 0 14px}
+.h2 h2{margin:0;font-size:21px;font-weight:700}
+.h2 .em{font-size:20px}
+.h2 small{color:var(--mute);font-size:14px}
+.ptitle{position:relative;display:flex;justify-content:center;align-items:baseline;gap:8px;margin:0 0 14px}
+.ptitle h2{margin:0;font-size:22px}
+.ptitle small{color:var(--mute)}
+.parties{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;align-items:start}
+.party{background:var(--card);border-radius:12px;padding:12px}
+.party>.ph{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;margin-bottom:10px}
+.party>.ph span{color:var(--mute);font-weight:400;margin-left:5px;font-size:12px}
+.ph .x{cursor:pointer;color:var(--mute);background:none;border:0;font-size:15px;padding:0}
+.mem{border:1px solid #3a3a43;border-radius:9px;padding:8px;margin-bottom:8px;background:#26262c}
+.mem .top{display:flex;align-items:center;gap:7px;font-size:13px;margin-bottom:8px}
+.tag{font-size:10px;padding:1px 6px;border-radius:4px;background:#0f3d2e;color:#3ddc97;border:1px solid #1d6b50}
 .tag.guest{background:#4a3a0f;color:#ffc857;border-color:#7a6119}
 .tag.etc{background:#1f2f4a;color:#7db4ff;border-color:#2f4f80}
 .mem .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mem .del{background:none;border:0;color:var(--mute);cursor:pointer}
-.mem .row{display:flex;flex-direction:column;gap:4px}
-.mem .row button{border:0;border-radius:5px;padding:5px;background:var(--card2);color:var(--text);font-size:12px;cursor:pointer}
+.mem .del{background:none;border:0;color:var(--mute);cursor:pointer;padding:0 2px}
+.mem .row{display:flex;flex-direction:column;gap:6px}
+.mem .row button{border:0;border-radius:6px;padding:8px;background:var(--card2);color:var(--text);font-size:13px;font-weight:600;cursor:pointer}
+.mem .row button:hover{filter:brightness(1.15)}
 .mem.dead{border-color:var(--red)}
 .mem.dead .nm{text-decoration:line-through;color:var(--mute)}
 .mem.dead .bd{background:var(--red);color:#fff}
 .mem .br.used{opacity:.4;text-decoration:line-through}
-.add{border:1px dashed var(--line);border-radius:8px;padding:6px;text-align:center;color:var(--mute);font-size:12px;cursor:pointer;background:none;width:100%}
+.add{border:1px dashed #3d3d46;border-radius:8px;padding:9px;text-align:center;color:var(--mute);font-size:12px;cursor:pointer;background:none;width:100%}
+.add:hover{color:var(--text);border-color:#55555f}
 .addf{display:flex;gap:4px;flex-wrap:wrap}
-.addf input,.addf select{background:#1d1e23;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px;font-size:12px;min-width:0}
-.addf input{flex:1 1 60px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.sec{text-align:center}
-.timer{display:flex;background:var(--card);border-radius:10px;overflow:hidden;border:1px solid #3a3b46;height:112px;transition:box-shadow .2s}
-.timer .body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:8px}
-.timer .lb{font-size:15px;font-weight:600;margin-bottom:6px;display:flex;gap:6px;align-items:center}
-.timer .tm{font-family:Orbitron,monospace;font-size:44px;font-weight:700;letter-spacing:1px;cursor:pointer;line-height:1}
-.timer .tm input{font:inherit;width:3.6em;background:#1d1e23;color:var(--text);border:1px solid var(--acc);border-radius:6px;text-align:center}
-.timer .ic{position:absolute;top:8px;font-size:15px;cursor:pointer;opacity:.35;user-select:none;background:none;border:0;color:var(--text);padding:0}
-.timer .ic.on{opacity:1;color:var(--acc2)}
-.timer .loop{left:10px}.timer .mute{right:10px}
-.timer .mute.on{color:var(--red)}
-.timer .go{width:80px;border:0;background:var(--acc);color:#fff;font-size:14px;font-weight:700;cursor:pointer}
-.timer.run .go{background:#3a3b52}
+.addf input,.addf select{background:#1b1b1f;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:5px;font-size:12px;min-width:0}
+.addf input{flex:1 1 70px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:1030px;margin:0 auto}
+.timer{display:flex;background:var(--card);border-radius:12px;overflow:hidden;border:1px solid #3d3d52;height:114px}
+.timer .body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:8px 6px;min-width:0}
+.timer .lb{font-size:15px;font-weight:600;margin-bottom:8px;display:flex;gap:7px;align-items:center;white-space:nowrap}
+.timer .lb .em{font-size:16px}
+.tm{display:flex;align-items:center;justify-content:center;gap:5px;height:48px;cursor:pointer;color:#fff;transform:skewX(-9deg)}
+.tm svg{height:46px;width:auto;display:block;fill:currentColor}
+.tm input{transform:skewX(9deg);font:700 28px/1 ui-monospace,monospace;width:4.2em;background:#1b1b1f;color:var(--text);border:1px solid var(--acc);border-radius:6px;text-align:center;padding:6px}
+.timer .ic{position:absolute;top:10px;background:none;border:0;color:var(--text);opacity:.3;cursor:pointer;padding:0;line-height:0}
+.timer .ic svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.timer .ic:hover{opacity:.7}
+.timer .loop{left:12px}.timer .mute{right:12px}
+.timer .loop.on{opacity:1;color:var(--acc2)}
+.timer .mute.on{opacity:1;color:var(--red)}
+.timer .go{width:80px;border:0;background:var(--acc);color:#fff;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s}
+.timer .go:hover{background:var(--acc2)}
 .timer.run{border-color:var(--acc)}
+.timer.run .go{background:#3c3c55}
 .timer.warn .tm{color:var(--amber)}
-.timer.done{animation:fl .5s 4;border-color:var(--red)}
-@keyframes fl{50%{background:#5a2226}}
+.timer.done{animation:fl .45s 4}
+@keyframes fl{50%{background:#4a2428;border-color:var(--red)}}
+.hint{color:var(--mute);font-size:12px;margin-top:34px;text-align:center}
 body.locked header,body.locked .sub,body.locked main{display:none}
 #gate{display:none;min-height:100vh;align-items:center;justify-content:center}
 body.locked #gate{display:flex}
 #gateForm{display:flex;flex-direction:column;gap:10px;align-items:center;width:260px}
 #gateForm .gt{font-size:22px;font-weight:700;margin-bottom:8px}
-#gateForm input{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#1d1e23;color:var(--text);font-size:16px;text-align:center}
+#gateForm input{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#1b1b1f;color:var(--text);font-size:16px;text-align:center}
 #gateForm .btn{width:100%;padding:10px}
 #gateErr{color:var(--red);font-size:13px;min-height:16px}
-.hint{color:var(--mute);font-size:12px;margin-top:30px;text-align:center}
-@media(max-width:860px){.parties{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+@media(max-width:900px){.parties{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body class="locked">
 <div id="gate"><form id="gateForm"><div class="gt">🐲 혼테일 타이머</div><input id="gateIn" type="password" inputmode="numeric" autocomplete="off" placeholder="비밀번호"><button class="btn acc" type="submit">입장</button><div id="gateErr"></div></form></div>
 <header>🐲 혼테일</header>
 <div class="sub"><span>입장과 동시에 눌러주세요.</span><button class="btn green" id="startAll">시작</button><button class="btn" id="resetAll">전체 초기화</button>
-  <span style="display:flex;align-items:center;gap:6px">🔊<input type="range" id="vol" min="0" max="100" style="width:90px"></span>
+  <span class="vol">🔊<input type="range" id="vol" min="0" max="100"></span>
   <button class="btn acc" id="testSnd">소리 테스트</button><button class="btn" id="resetCfg">설정 초기화</button></div>
 <main>
-  <div class="h2"><h2>원정대 관리</h2><small id="cnt"></small></div>
+  <div class="ptitle"><h2>원정대 관리</h2><small id="cnt"></small></div>
   <div class="parties" id="parties"></div>
   <div id="sections"></div>
-  <div class="hint">시간을 누르면 수정 (mm:ss) · 🔁 반복 · 🔔 소리 · 설정은 이 브라우저에 저장됩니다</div>
+  <div class="hint">시간을 누르면 수정 (mm:ss) · 반복 · 소리 끄기 · 설정은 이 브라우저에 저장됩니다</div>
 </main>
 <script>
 const DEFAULTS=[
- {sec:"⚔️ 공무",items:[
+ {sec:"공무",em:"⚡",items:[
   {id:"g1",n:"좌머리 공무",d:40,l:0},{id:"g2",n:"중머리 공무",d:40,l:0},{id:"g3",n:"우머리 공무",d:40,l:0}]},
- {sec:"🛡️ 버프해제",items:[
+ {sec:"버프해제",em:"🛡️",items:[
   {id:"b1",n:"중머리 5갈",d:300,l:1},{id:"b2",n:"중머리 3갈",d:180,l:1},{id:"b3",n:"좌팔 (HP:60%)",d:300,l:1}]},
- {sec:"🔮 유혹담당",items:[
+ {sec:"유혹담당",em:"🔮",items:[
   {id:"t1",n:"첫 개인 유혹",d:120,l:1},{id:"t2",n:"개인 유혹 (좌팔)",d:180,l:0},{id:"t3",n:"개인 유혹 (우팔)",d:180,l:0},
   {id:"t4",n:"단체 유혹",d:60,l:0},{id:"t5",n:"다크와이번 (1)",d:50,l:0},{id:"t6",n:"다크와이번 (2)",d:50,l:0},
   {id:"t7",n:"위협",d:60,l:1}]}
@@ -99,45 +112,55 @@ if(!store.parties)store.parties=[[],[],[],[],[]];
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
 const parse=t=>{t=t.trim();let m=t.match(/^(\d+):(\d{1,2})$/);if(m)return +m[1]*60+ +m[2];m=t.match(/^\d+$/);return m?+t:null};
 
-/* sound */
+/* 7-세그먼트 숫자 */
+const SEG={a:"6,5 11,0 45,0 50,5 45,10 11,10",d:"6,95 11,90 45,90 50,95 45,100 11,100",g:"6,50 11,45 45,45 50,50 45,55 11,55",
+ b:"51,7 56,12 56,43 51,48 46,43 46,12",c:"51,52 56,57 56,88 51,93 46,88 46,57",
+ e:"5,52 10,57 10,88 5,93 0,88 0,57",f:"5,7 10,12 10,43 5,48 0,43 0,12"};
+const MAP={0:"abcdef",1:"bc",2:"abged",3:"abgcd",4:"fgbc",5:"afgcd",6:"afgedc",7:"abc",8:"abcdefg",9:"abcdfg"};
+const DIGIT={};for(const n in MAP)DIGIT[n]=`<svg viewBox="0 0 56 100">${[...MAP[n]].map(k=>`<polygon points="${SEG[k]}"/>`).join("")}</svg>`;
+const COLON='<svg viewBox="0 0 12 100" style="margin:0 2px"><rect x="1" y="26" width="10" height="10"/><rect x="1" y="64" width="10" height="10"/></svg>';
+function setTime(T,s){if(T.shown===s)return;T.shown=s;T.tm.innerHTML=[...s].map(ch=>ch===":"?COLON:DIGIT[ch]).join("")}
+
+/* 아이콘 */
+const IC_LOOP='<svg viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>';
+const IC_ON='<svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
+const IC_OFF='<svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>';
+
+/* 소리 */
 let ac=null;
-const audio=Object.assign({vol:.9},store.audio||{});audio.voice=0;
+const audio=Object.assign({vol:.9},store.audio||{});
 function saveAudio(){store.audio=audio;save()}
 function beep(freq=880,dur=.15,vol=.5,type="triangle",at=0){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();
  const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=freq;o.type=type;
  const v=Math.max(.0002,vol*audio.vol);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
-function speak(text){try{if(!audio.voice||!window.speechSynthesis||!audio.vol)return;
- const u=new SpeechSynthesisUtterance(text);u.lang="ko-KR";u.volume=audio.vol;u.rate=1.1;speechSynthesis.speak(u)}catch(e){}}
-function chime(){ // 크고 또렷한 3음 x2
- [[1047,0],[1319,.16],[1568,.32],[1047,.6],[1319,.76],[1568,.92]].forEach(([f,a])=>beep(f,.28,.9,"square",a));}
-function alarm(name){chime();if(name)setTimeout(()=>speak(name+" 시간입니다"),1300)}
+function alarm(){[[1047,0],[1319,.16],[1568,.32],[1047,.6],[1319,.76],[1568,.92]].forEach(([f,a])=>beep(f,.28,.9,"square",a))}
 
-/* timers */
+/* 타이머 */
 const timers=[];
 function build(){
   const root=document.getElementById("sections");root.innerHTML="";
   DEFAULTS.forEach(S=>{
-    const sec=document.createElement("div");sec.className="sec";
-    sec.innerHTML=`<div class="h2" style="justify-content:center"><h2>${S.sec}</h2></div><div class="grid"></div>`;
+    const sec=document.createElement("div");
+    sec.innerHTML=`<div class="h2"><span class="em">${S.em}</span><h2>${S.sec}</h2></div><div class="grid"></div>`;
     const grid=sec.querySelector(".grid");
     S.items.forEach(it=>{
       const c=store.cfg[it.id]||{};
-      const T={id:it.id,name:it.n,dur:c.d??it.d,loop:c.l??it.l,mute:c.m??0,end:0,run:false,warned:-1};
+      const T={id:it.id,name:it.n,dur:c.d??it.d,loop:c.l??it.l,mute:c.m??0,end:0,run:false,warned:-1,shown:null};
       const el=document.createElement("div");el.className="timer";
-      el.innerHTML=`<div class="body"><button class="ic loop" title="반복">🔁</button><button class="ic mute" title="소리 끄기">🔔</button>
-        <div class="lb">${it.n}</div><div class="tm"></div></div><button class="go">시작</button>`;
+      el.innerHTML=`<div class="body"><button class="ic loop" title="반복">${IC_LOOP}</button><button class="ic mute" title="소리 끄기"></button>
+        <div class="lb"><span class="em">${S.em}</span>${it.n}</div><div class="tm"></div></div><button class="go">시작</button>`;
       T.el=el;T.tm=el.querySelector(".tm");T.go=el.querySelector(".go");
       T.bl=el.querySelector(".loop");T.bm=el.querySelector(".mute");
-      const sync=()=>{T.bl.classList.toggle("on",!!T.loop);T.bm.classList.toggle("on",!!T.mute);T.bm.textContent=T.mute?"🔕":"🔔";
-        if(!T.run)T.tm.textContent=fmt(T.dur)};
+      const sync=()=>{T.bl.classList.toggle("on",!!T.loop);T.bm.classList.toggle("on",!!T.mute);T.bm.innerHTML=T.mute?IC_OFF:IC_ON;
+        if(!T.run){T.shown=null;setTime(T,fmt(T.dur))}};
       T.sync=sync;
       const persist=()=>{store.cfg[T.id]={d:T.dur,l:T.loop,m:T.mute};save()};
       T.bl.onclick=()=>{T.loop=T.loop?0:1;persist();sync()};
       T.bm.onclick=()=>{T.mute=T.mute?0:1;persist();sync()};
       T.go.onclick=()=>T.run?stop(T):start(T);
       T.tm.onclick=()=>{if(T.run||T.tm.querySelector("input"))return;
-        const inp=document.createElement("input");inp.value=fmt(T.dur);T.tm.textContent="";T.tm.appendChild(inp);inp.focus();inp.select();
+        const inp=document.createElement("input");inp.value=fmt(T.dur);T.tm.innerHTML="";T.tm.appendChild(inp);inp.focus();inp.select();
         const ok=()=>{const v=parse(inp.value);if(v&&v>0){T.dur=v;persist()}sync()};
         inp.onblur=ok;inp.onkeydown=e=>{if(e.key==="Enter")inp.blur();if(e.key==="Escape"){inp.value=fmt(T.dur);inp.blur()}}};
       sync();grid.appendChild(el);timers.push(T);
@@ -153,18 +176,17 @@ function tick(){
     if(!T.run)return;
     const rem=(T.end-now)/1000;
     if(rem<=0){
-      T.tm.textContent="00:00";
-      if(!T.mute)alarm(T.name);
+      setTime(T,"00:00");
+      if(!T.mute)alarm();
       T.el.classList.remove("done");void T.el.offsetWidth;T.el.classList.add("done");
       if(T.loop){T.end+=T.dur*1000;if(T.end<now)T.end=now+T.dur*1000;T.warned=-1}
       else stop(T);
       return;
     }
-    T.tm.textContent=fmt(rem);
+    setTime(T,fmt(rem));
     const c=Math.ceil(rem);
     T.el.classList.toggle("warn",rem<=5);
-    if(c<=5&&c!==T.warned&&T.dur>8){T.warned=c;
-      if(!T.mute){if(c===5)speak(T.name+" 5초 전");if(c<=3)beep(880,.12,.7,"square")}}
+    if(c<=3&&c!==T.warned&&T.dur>8){T.warned=c;if(!T.mute)beep(880,.12,.7,"square")}
   });
 }
 setInterval(tick,100);
@@ -172,11 +194,11 @@ const volEl=document.getElementById("vol");
 volEl.value=Math.round(audio.vol*100);
 volEl.oninput=()=>{audio.vol=volEl.value/100;saveAudio()};
 document.getElementById("testSnd").onclick=()=>alarm();
-document.getElementById("startAll").onclick=()=>{beep(0.0001,.01,.0001);try{speechSynthesis.cancel()}catch(e){}timers.forEach(T=>{if(!T.run)start(T)})};
+document.getElementById("startAll").onclick=()=>{beep(0.0001,.01,.0001);timers.forEach(T=>{if(!T.run)start(T)})};
 document.getElementById("resetAll").onclick=()=>timers.forEach(T=>{stop(T);T.el.classList.remove("done")});
 document.getElementById("resetCfg").onclick=()=>{store.cfg={};save();timers.length=0;build()};
 
-/* parties */
+/* 파티 */
 const TAGS={"비숍":"","손님":"guest","기타":"etc"};
 function renderParties(){
   const root=document.getElementById("parties");root.innerHTML="";
@@ -200,7 +222,7 @@ function renderParties(){
       const b=document.createElement("button");b.className="add";b.textContent="+ 파티원 추가";
       b.onclick=()=>{
         const f=document.createElement("div");f.className="addf";
-        f.innerHTML=`<select>${Object.keys(TAGS).map(t=>`<option>${t}</option>`).join("")}</select><input placeholder="닉네임" maxlength="12"><button class="btn acc" style="padding:4px 8px">추가</button>`;
+        f.innerHTML=`<select>${Object.keys(TAGS).map(t=>`<option>${t}</option>`).join("")}</select><input placeholder="닉네임" maxlength="12"><button class="btn acc" style="padding:5px 9px">추가</button>`;
         b.replaceWith(f);const inp=f.querySelector("input"),sel=f.querySelector("select");inp.focus();
         const go=()=>{const v=inp.value.trim();if(!v)return;P.push({name:v,tag:sel.value,dead:false,used:false});save();renderParties()};
         f.querySelector("button").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};
