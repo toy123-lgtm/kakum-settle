@@ -331,6 +331,7 @@ function tickMembers(){
   const t=now();let any=false;
   cdRefs.forEach(({path,o,c})=>{
     if(o.st>0){const s=fmt(Math.floor((t-o.st)/1000));if(c.dataset.s!==s){c.dataset.s=s;c.querySelector(".t").innerHTML=segs(s)}c.querySelector(".pg").style.width="0";c.classList.add("up");return}
+    if(o.p!=null){const s=fmt(o.p);if(c.dataset.s!==s){c.dataset.s=s;c.querySelector(".t").innerHTML=segs(s)}c.querySelector(".pg").style.width=Math.min(100,o.p/(o.tot||1)*100)+"%";return}
     const rem=(o.end-t)/1000;
     if(rem<=0){const key=path+":"+o.end;if(!fired.has(key)){fired.add(key);alarm();dbSet(path,null)}any=true;return}
     const s=fmt(rem);
@@ -342,7 +343,12 @@ function cdEl(label,path,o){
   const c=document.createElement("div");c.className="cd";
   c.innerHTML=`<small></small><span class="t"></span><button class="stp">정지</button><i class="pg"></i>`;
   c.querySelector("small").textContent=label;
-  c.querySelector(".stp").onclick=()=>dbSet(path,null);
+  const sb=c.querySelector(".stp");
+  if(o.st>0)sb.onclick=()=>dbSet(path,null);
+  else if(o.p!=null){ // 멈춘 상태: 재개 / 취소
+    sb.textContent="재개";sb.onclick=()=>dbSet(path,{end:now()+o.p*1000,tot:o.tot});
+    const x=document.createElement("button");x.className="stp";x.textContent="취소";x.onclick=()=>dbSet(path,null);sb.after(x);c.classList.add("paused");
+  }else sb.onclick=()=>dbSet(path,{p:Math.max(0,(o.end-now())/1000),tot:o.tot});
   cdRefs.push({path,o,c});return c;
 }
 function btnEl(text,fn,on){const b=document.createElement("button");b.textContent=text;if(on)b.className="on";b.onclick=fn;return b}
@@ -357,7 +363,7 @@ function renderParties(){
     d.querySelector(".x").onclick=()=>{if(!P.length)return;dbSet("parties/"+pi,null)};
     P.forEach(m=>{
       const base=`parties/${pi}/${m.id}`;
-      const dead=!!(m.d&&m.d.end>0);if(dead)deadN++;
+      const dead=!!(m.d&&(m.d.end>0||m.d.p!=null));if(dead)deadN++;
       const e=document.createElement("div");e.className="mem"+(dead?" dead":"");
       e.innerHTML=`<div class="top"><select class="jsel tag ${tagCls(m.tag)}" title="직업 변경"></select><span class="nm"></span><button class="del" title="삭제">⋮</button></div><div class="row"></div>`;
       e.querySelector(".nm").textContent=m.name;
@@ -371,7 +377,7 @@ function renderParties(){
       skillsOf(m.tag).forEach(s=>{
         const o=(m.sk&&m.sk[s.id])||{},sp=`${base}/sk/${s.id}`;
         if(s.t>0){
-          if(o.end>0)row.appendChild(cdEl(s.n,sp,o));
+          if(o.end>0||o.p!=null)row.appendChild(cdEl(s.n,sp,o));
           else row.appendChild(btnEl("✨ "+s.n,()=>dbSet(sp,{end:now()+s.t*1000,tot:s.t})));
         }else{
           if(o.st>0)row.appendChild(cdEl(s.n,sp,o));
