@@ -164,7 +164,7 @@ const isMuted=id=>!!local.mute[id];
 let ac=null;
 function beep(freq=880,dur=.15,vol=.5,type="triangle",at=0){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();
  const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=freq;o.type=type;
- const v=Math.max(.0002,vol*local.vol);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ const v=Math.max(.0002,vol*local.vol*local.vol);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
 function alarm(){[[1047,0],[1319,.16],[1568,.32],[1047,.6],[1319,.76],[1568,.92]].forEach(([f,a])=>beep(f,.28,.9,"square",a))}
 
