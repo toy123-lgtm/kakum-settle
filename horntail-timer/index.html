@@ -49,6 +49,9 @@ main{max-width:1180px;margin:0 auto;padding:28px 16px 70px}
 .cd{position:relative;display:flex;align-items:center;gap:8px;background:#1b1b1f;border-radius:6px;padding:8px 9px;overflow:hidden}
 .cd small{font-size:10px;color:var(--mute);white-space:nowrap}
 .cd .t{flex:1;display:flex;justify-content:center;align-items:center;color:#fff;font-size:20px;line-height:1}
+.mem .row .cd .stp:not(.xc){position:relative;flex:none;width:38px;height:22px;border-radius:11px;background:#3ddc97;font-size:0;padding:0;transition:background .2s}
+.mem .row .cd .stp:not(.xc)::after{content:"";position:absolute;top:3px;right:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:all .2s}
+.mem .row .cd.paused .stp:not(.xc){background:#5a5a66}.mem .row .cd.paused .stp:not(.xc)::after{right:19px}
 .mem .row .cd .stp.xc{opacity:.55;font-size:11px;margin-left:2px}.mem .row .cd .stp{border:0;background:none;color:var(--text);font-size:12px;font-weight:700;cursor:pointer;padding:0}
 .cd .pg{position:absolute;left:0;bottom:0;height:2px;background:#e8833a}
 .mem .row button.on{background:var(--acc);color:#fff}
@@ -90,9 +93,13 @@ main{max-width:1180px;margin:0 auto;padding:28px 16px 70px}
 .timer .loop.on{opacity:1;color:var(--acc2)}
 .timer .mute.on{opacity:1;color:var(--red)}
 .timer .go{width:80px;border:0;background:var(--acc);color:#fff;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s}
-.timer .go:hover{background:var(--acc2)}
+.timer .go{position:relative;background:transparent;font-size:0;border-left:1px solid var(--line)}
+.timer .go::before{content:"";position:absolute;left:50%;top:50%;width:48px;height:26px;margin:-13px 0 0 -24px;border-radius:13px;background:#5a5a66;transition:background .2s}
+.timer .go::after{content:"";position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -21px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0006;transition:margin .2s}
+.timer .go:hover::before{filter:brightness(1.15)}
+.timer.run .go::before{background:#3ddc97}.timer.run .go::after{margin-left:1px}
 .timer.run{border-color:var(--acc)}
-.timer.run .go{background:#3c3c55}
+.timer.run .go{background:transparent}
 .timer.warn .tm{color:var(--amber)}
 .timer.done{animation:fl .45s 4}
 @keyframes fl{50%{background:#4a2428;border-color:var(--red)}}
@@ -287,7 +294,7 @@ function pauseT(T){ // 지금 남은 시간을 저장하고 멈춤
 }
 function vis(T,running){
   if(T.vrun===running)return;T.vrun=running;
-  T.go.textContent=running?"정지":"시작";T.el.classList.toggle("run",running);
+  T.go.textContent=running?"정지":"시작";T.go.title=running?"켜짐 - 누르면 정지":"꺼짐 - 누르면 시작";T.el.classList.toggle("run",running);
   if(!running){T.el.classList.remove("warn");T.bar.style.width="0"}
 }
 function ring(T){if(!isMuted(T.id))alarm();T.el.classList.remove("done");void T.el.offsetWidth;T.el.classList.add("done")}
@@ -346,7 +353,7 @@ function cdEl(label,path,o){
   const sb=c.querySelector(".stp");
   if(o.st>0)sb.onclick=()=>dbSet(path,null);
   else if(o.p!=null){ // 멈춘 상태: 같은 버튼이 '시작'으로 바뀌어 이어서 진행, 취소는 작은 ✕
-    sb.textContent="시작";sb.onclick=()=>dbSet(path,{end:now()+o.p*1000,tot:o.tot});
+    sb.textContent="시작";sb.title="멈춤 - 누르면 이어서 시작";sb.onclick=()=>dbSet(path,{end:now()+o.p*1000,tot:o.tot});
     const x=document.createElement("button");x.className="stp xc";x.title="타이머 없애기";x.textContent="✕";x.onclick=()=>dbSet(path,null);c.appendChild(x);c.classList.add("paused");
   }else sb.onclick=()=>dbSet(path,{p:Math.max(0,(o.end-now())/1000),tot:o.tot});
   cdRefs.push({path,o,c});return c;
