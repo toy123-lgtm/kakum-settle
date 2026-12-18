@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>카오스 자쿰 정산 · 12월 13일 회차</title>
+<meta name="claude:search" content="Loot settlement page for a weekly raid: a per-member distribution table with a payout-done checkbox column, a sales table and an expenses and incentives table, with summary tiles on top. Light theme with tabs. Also known as a payout sheet or split table.">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--line:#e3e6ea;--tx:#1d2330;--mu:#6b7482;--ac:#1c6a65;--ac2:#e8f3f2;--red:#c0392b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 -apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 2px}.sub{color:var(--mu);font-size:13px;margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}.tile span{display:block;color:var(--mu);font-size:12px}.tile b{font-size:17px}
+nav{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+nav a{padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--tx);text-decoration:none;font-weight:600}
+nav a.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+table{border-collapse:collapse;width:100%}th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{background:#eef0f3;font-size:12.5px;color:#444}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}td.c,th.c{text-align:center}
+td.note{white-space:normal;color:var(--mu);min-width:160px}tfoot td{font-weight:700;background:#fafbfc}
+.t1{color:#0b7a75;font-weight:700}.t2{color:#b86e00;font-weight:700}
+.tag{display:inline-block;padding:1px 9px;border-radius:999px;color:#fff;font-size:12px;font-weight:700}
+.g-실비{background:#c2410c}.g-구인{background:#1c6a65}.g-분배{background:#6d4fc2}.g-뿌리기{background:#2b6cb0}
+.foot{color:var(--mu);font-size:12.5px;margin-top:10px}.hl{background:var(--ac2)}.neg{color:var(--red)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ac);cursor:pointer}
+tr.done td{background:#f1f8f1}
+@media(max-width:640px){.hm{display:none}th,td{padding:7px 6px;font-size:13px}.wrap{padding:10px}}
+.sec{display:none}.sec.on{display:block}
+</style></head><body><div class="wrap">
+<h1>카오스 자쿰 정산 · 12월 13일 회차</h1>
+<div class="sub">정산 담당 표웅식 · 지급 체크는 이 기기에만 저장됩니다</div>
+<div class="tiles" id="tiles"></div>
+<nav id="nav"></nav>
+<div class="sec panel" id="s-dist"></div>
+<div class="sec panel" id="s-sales"></div>
+<div class="sec panel" id="s-exp"></div>
+<div class="foot" id="foot"></div>
+</div>
+<script>
+const U1=5019299,U2=5323286;
+const P=[["킹퐁핑퐁","히어로"],["꼴동","히어로"],["효탄","히어로"],["또추링","히어로"],["새싹대장님","바이퍼"],["뀨쀼토","팔라딘"],["쏭화","섀도어"],["고삼면","다크나이트"],["전사설계사","다크나이트"],["수비표창수저","나이트로드"],["표웅식","나이트로드"],["국또죽","나이트로드"],["실떡","나이트로드"],["하니뀽","나이트로드"],["박하울","나이트로드"],["쿠리니","비숍"],["XingXing","신궁"],["의정부궁수","궁수"],["똑디","비숍"],["달이잠든바다","비숍"],["뀨잉꾸잉","비숍"]];
+const EXP={"뀨쀼토":500000,"고삼면":1620000,"표웅식":11500000};
+const DED={"뀨쀼토":10000000,"뀨잉꾸잉":10000000};
+const rows=P.map(([name,job])=>{const r1=name==="쏭화"?0:100;const share=Math.floor(U1*r1/100)+U2;const share2=name==="쏭화"?5323286:10342585;const deduct=DED[name]||0,exp=EXP[name]||0;return{name,job,r1,r2:100,share:share2,deduct,exp,total:share2-deduct+exp};});
+const sales=[["확정 투구","1","직접 교환",55000000,"1순위 배틀전사 (구인: 고삼면)",1],["확정 투구","1","직접 교환",55000000,"2순위 대봉봉 (구인: 고삼면)",1],["확정 투구","2","직접 교환",50000000,"1순위 초코빠샤(손님) · 수령 3,000만, 미수 2,000만 (구인: 뀨쀼토)",1],["확정 투구","2","직접 교환",52000000,"2순위 SLAT (구인: 고삼면)",1],["확정 투구","2","직접 교환",22500000,"3번째 친할머니무쌈",1],["장비 상점 판매","1","상점·직접",2330000,"블러드 대거 40만·골든 니스록 45만 등",0],["장비 상점 판매","2","상점·직접",690000,"",0]].map(([item,trt,method,gross,note,fee])=>({item,trt,method,gross,net:fee?Math.floor(gross*0.95):gross,note}));
+const exps=[["실비","알버프 구입","표웅식",5000000,"실비 환급"],["실비","영메 구입","표웅식",1000000,"실비 환급"],["구인","구인 인센 (배틀전사)","고삼면",550000,"확정 투구 판매액의 1%"],["구인","구인 인센 (대봉봉)","고삼면",550000,"확정 투구 판매액의 1%"],["구인","구인 인센 (초코빠샤)","뀨쀼토",500000,"확정 투구 판매액의 1%"],["구인","구인 인센 (SLAT)","고삼면",520000,"확정 투구 판매액의 1%"],["뿌리기","뿌리기 (표웅식 3개, 1트)","표웅식",1500000,"개당 50만 × 3"],["뿌리기","뿌리기 (표웅식 4개, 2트)","표웅식",2000000,"개당 50만 × 4"],["분배 인센","분배 인센","표웅식",2000000,"수수료 후 수익의 1%, 상한 2,000,000"]];
+const f=n=>Math.round(n).toLocaleString('en-US');
+const E=(t,a,x)=>{const e=document.createElement(t);if(a)for(const k in a)e[k]=a[k];if(x!=null)e.textContent=x;return e;};
+const total=sales.reduce((a,r)=>a+r.net,0),expT=exps.reduce((a,e)=>a+e[3],0);
+const tiles=[['총 판매(수수료 후)',f(total)],['경비·인센 합계',f(expT)],['분배 예산',f(total-expT)],['출발 인원',rows.length+'명'],['1트 100%당',f(U1)],['2트 100%당',f(U2)]];
+const tl=document.getElementById('tiles');tiles.forEach(t=>{const d=E('div',{className:'tile'});d.appendChild(E('span',0,t[0]));d.appendChild(E('b',0,t[1]));tl.appendChild(d);});
+function hide(t,idx){t.querySelectorAll('tr').forEach(tr=>idx.forEach(i=>tr.children[i]&&tr.children[i].classList.add('hm')));return t;}
+function table(heads,rs,foot,al){const t=E('table');const th=E('thead'),tr=E('tr');heads.forEach((h,i)=>tr.appendChild(E('th',{className:al[i]||''},h)));th.appendChild(tr);t.appendChild(th);const tb=E('tbody');rs.forEach(r=>{const tr=E('tr');r.forEach((v,i)=>{let td;if(v&&typeof v==='object')td=E('td',{className:(al[i]||'')+(v.cls?' '+v.cls:'')},v.t);else td=E('td',{className:al[i]||''},v);tr.appendChild(td);});tb.appendChild(tr);});t.appendChild(tb);if(foot){const tf=E('tfoot'),tr=E('tr');foot.forEach((v,i)=>tr.appendChild(E('td',{className:al[i]||''},v)));tf.appendChild(tr);t.appendChild(tf);}return t;}
+{const s=k=>rows.reduce((a,r)=>a+r[k],0);
+const rs=rows.map((r,i)=>[String(i+1),r.name,r.job,r.r1+'%',r.r2+'%',f(r.share),r.deduct?{t:'-'+f(r.deduct),cls:'neg'}:'-',r.exp?f(r.exp):'-',{t:f(r.total),cls:'hl'},'']);
+const t=table(['No','닉네임','직업','1트 %','2트 %','분배금','구매 차감','경비·인센','총 수령액','지급'],rs,['','합계','','','',f(s('share')),'-'+f(s('deduct')),f(s('exp')),f(s('total')),'<span id=cnt></span>'],['c','','','r','r','r','r','r','r','c']);
+const KEY='kakum-1213-paid';let st={};try{st=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const cnt=()=>{const n=rows.filter(r=>st[r.name]).length;t.querySelector('tfoot td:last-child').textContent=n+'/'+rows.length;};
+t.querySelectorAll('tbody tr').forEach((tr,i)=>{const td=tr.lastChild;td.textContent='';const cb=E('input',{type:'checkbox',checked:!!st[rows[i].name]});const upd=()=>tr.classList.toggle('done',cb.checked);upd();cb.onchange=()=>{st[rows[i].name]=cb.checked;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}upd();cnt();};td.appendChild(cb);});
+cnt();document.getElementById('s-dist').appendChild(hide(t,[0,2,3,4]));}
+{const rs=sales.map((r,i)=>[String(i+1),r.item,{t:r.trt+'트',cls:'t'+r.trt},r.method,f(r.gross),f(r.net),{t:r.note,cls:'note'}]);
+document.getElementById('s-sales').appendChild(hide(table(['No','물품','트','방식','판매 총액','수수료 후','비고'],rs,['','합계','','',f(sales.reduce((a,r)=>a+r.gross,0)),f(total),''],['c','','c','','r','r','']),[0,3]));}
+{const rs=exps.map(e=>[e[0],e[1],e[2],f(e[3]),{t:e[4],cls:'note'}]);
+const t=table(['유형','항목','수령자','금액','비고'],rs,['','합계','',f(expT),''],['','','','r','']);
+t.querySelectorAll('tbody tr').forEach((tr,i)=>{const td=tr.firstChild;td.textContent='';td.appendChild(E('span',{className:'tag g-'+(exps[i][0].startsWith('분배')?'분배':exps[i][0])},exps[i][0]));});
+document.getElementById('s-exp').appendChild(hide(t,[4]));}
+document.getElementById('foot').textContent='수수료: 거래소·직접 교환 5%, 상점 판매 0%. 초코빠샤(손님) 투구 5,000만 중 3,000만만 수령, 미수 2,000만은 뀨쀼토·뀨잉꾸잉 분배금에서 각 -1,000만으로 선반영했습니다(구매 차감).';
+const tabs=[['dist','분배표'],['sales','판매'],['exp','경비·차감']];
+const nav=document.getElementById('nav');tabs.forEach(t=>{const a=E('a',{href:'#'+t[0]},t[1]);a.dataset.t=t[0];nav.appendChild(a);});
+function show(){let h=(location.hash||'#dist').slice(1);if(!tabs.some(t=>t[0]===h))h='dist';tabs.forEach(t=>document.getElementById('s-'+t[0]).classList.toggle('on',t[0]===h));nav.querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.dataset.t===h));}
+addEventListener('hashchange',show);show();
+</script></body></html>
