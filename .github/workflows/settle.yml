@@ -1,0 +1,63 @@
+name: 정산 페이지 자동 생성
+
+on:
+  schedule:
+    - cron: "23 */2 * * *"
+    - cron: "53 12 * * *"  # 매일 21:53 KST: 시트 값이 안 맞은 채 남아 있으면 실패로 끝내 메일로 알린다
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: settle-${{ github.ref }}
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q openpyxl==3.1.5
+      - run: python -m unittest discover -s tests -v
+      - name: 실제 시트로 시험 생성 (저장 안 함)
+        run: |
+          python tools/make_settle.py
+          git diff --stat
+          for f in $(git diff --name-only; git ls-files -o --exclude-standard 'settle-*'); do
+            echo "== $f"; grep -E "^const D=|'foot'" "$f"
+          done
+
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q openpyxl==3.1.5
+      - name: 시트에서 페이지 만들기
+        id: make
+        run: python tools/make_settle.py ${{ github.event.schedule == '23 */2 * * *' && '--warn-only' || '' }}
+      - name: 바뀐 페이지 올리기
+        if: always() && steps.make.outcome != 'skipped'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add 'settle-*.html'
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "정산 페이지 자동 갱신: $(git diff --cached --name-only | tr '\n' ' ')"
+          git pull -q --rebase
+          git push -q
+          # 자동 커밋은 Pages 빌드를 스스로 시작하지 못한다
+          gh api -X POST "repos/${{ github.repository }}/pages/builds"

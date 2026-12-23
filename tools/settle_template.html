@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>카오스 자쿰 정산 · {{LABEL}}</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--line:#e3e6ea;--tx:#1d2330;--mu:#6b7482;--ac:#1c6a65;--ac2:#e8f3f2;--red:#c0392b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 -apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 2px}.sub{color:var(--mu);font-size:13px;margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}.tile span{display:block;color:var(--mu);font-size:12px}.tile b{font-size:17px}
+nav{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+nav a{padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--tx);text-decoration:none;font-weight:600}
+nav a.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+table{border-collapse:collapse;width:100%}th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{background:#eef0f3;font-size:12.5px;color:#444}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}td.c,th.c{text-align:center}
+td.note{white-space:normal;color:var(--mu);min-width:160px}tfoot td{font-weight:700;background:#fafbfc}
+.t1{color:#0b7a75;font-weight:700}.t2{color:#b86e00;font-weight:700}
+.tag{display:inline-block;padding:1px 9px;border-radius:999px;color:#fff;font-size:12px;font-weight:700}
+.g-실비{background:#c2410c}.g-구인{background:#1c6a65}.g-분배{background:#6d4fc2}.g-뿌리기{background:#2b6cb0}.g-기타{background:#6b7280}
+.ban{background:#fff7e0;border:1px solid #f0d78c;border-radius:10px;padding:9px 12px;margin-bottom:10px;font-weight:600}
+.foot{color:var(--mu);font-size:12.5px;margin-top:10px}.hl{background:var(--ac2)}
+.hm{}@media(max-width:640px){td.note{min-width:110px}.hm{display:none}th,td{padding:7px 6px;font-size:13px}.wrap{padding:10px}}
+.sec{display:none}.sec.on{display:block}
+</style></head><body><div class="wrap">
+<h1>카오스 자쿰 정산 · <span id="lb"></span></h1>
+<div class="sub" id="sub"></div>
+
+<div class="tiles" id="tiles"></div>
+<nav id="nav"></nav>
+<div class="sec panel" id="s-dist"></div>
+<div class="sec panel" id="s-sales"></div>
+<div class="sec panel" id="s-exp"></div>
+<div class="foot" id="foot"></div>
+</div>
+<script>
+const D={{DATA}};
+const f=n=>Math.round(n).toLocaleString('en-US');
+const E=(t,a,x)=>{const e=document.createElement(t);if(a)for(const k in a)e[k]=a[k];if(x!=null)e.textContent=x;return e;};
+document.getElementById('lb').textContent=D.label;
+document.getElementById('sub').textContent='읽기 전용 · 정산 담당 '+D.manager+(D.updated?' · 갱신 '+D.updated:'');
+const tiles=[['총 판매(수수료 후)',f(D.total)],['경비·인센 합계',f(D.expTotal)],['분배 예산',f(D.budget)],['출발 인원',D.attN+'명'],['1트 100%당',f(D.unit1)],['2트 100%당',f(D.unit2)]];
+const tl=document.getElementById('tiles');tiles.forEach(t=>{const d=E('div',{className:'tile'});d.appendChild(E('span',0,t[0]));d.appendChild(E('b',0,t[1]));tl.appendChild(d);});
+function hide(t,idx){t.querySelectorAll('tr').forEach(tr=>idx.forEach(i=>tr.children[i]&&tr.children[i].classList.add('hm')));return t;}
+function table(heads,rows,foot,aligns){const t=E('table');const th=E('thead'),tr=E('tr');heads.forEach((h,i)=>tr.appendChild(E('th',{className:aligns[i]||''},h)));th.appendChild(tr);t.appendChild(th);const tb=E('tbody');rows.forEach(r=>{const tr=E('tr');r.forEach((v,i)=>{let td;if(v&&typeof v==='object'){td=E('td',{className:(aligns[i]||'')+(v.cls?' '+v.cls:'')},v.t);}else td=E('td',{className:aligns[i]||''},v);tr.appendChild(td);});tb.appendChild(tr);});t.appendChild(tb);if(foot){const tf=E('tfoot'),tr=E('tr');foot.forEach((v,i)=>tr.appendChild(E('td',{className:aligns[i]||''},v)));tf.appendChild(tr);t.appendChild(tf);}return t;}
+const hasAdj=D.rows.some(r=>r.adjust||r.deduct);
+{const heads=['No','닉네임','직업','1트 %','2트 %','분배금','경비·인센'].concat(hasAdj?['조정']:[]).concat(['총 수령액']).concat(D.payer?['① '+D.payer+' 지급','② '+D.mgr+' 지급']:[]);
+const al=['c','','','r','r','r','r'].concat(hasAdj?['r']:[]).concat(['r']).concat(D.payer?['r','r']:[]);
+const rows=D.rows.map((r,i)=>[String(i+1),r.name,r.job,r.r1+'%',r.r2+'%',f(r.share),r.exp?f(r.exp):'-'].concat(hasAdj?[(r.adjust-r.deduct)?f(r.adjust-r.deduct):'-']:[]).concat([{t:f(r.total),cls:'hl'}]).concat(D.payer?[f(r.p1),f(r.p2)]:[]));
+const s=k=>D.rows.reduce((a,r)=>a+r[k],0);
+const foot=['','합계','','','',f(s('share')),f(s('exp'))].concat(hasAdj?[f(s('adjust')-s('deduct'))]:[]).concat([f(s('total'))]).concat(D.payer?[f(s('p1')),f(s('p2'))]:[]);
+document.getElementById('s-dist').appendChild(hide(table(heads,rows,foot,al),[0,2,3,4]));}
+{const rows=D.sales.map((r,i)=>[String(i+1),r.item,{t:r.trt+'트',cls:'t'+r.trt},r.method,f(r.qty),f(r.unit),f(r.gross),f(r.net),{t:r.note,cls:'note'}]);
+const foot=['','합계','','','','',f(D.sales.reduce((a,r)=>a+r.gross,0)),f(D.total),''];
+document.getElementById('s-sales').appendChild(hide(table(['No','물품','트','방식','수량','단가','판매 총액','수수료 후','비고'],rows,foot,['c','','c','','r','r','r','r','']),[0,3,5,6]));}
+{const rows=D.exps.map(e=>[{t:e.type,cls:''},e.name,e.to||'-',f(e.amount),{t:e.note,cls:'note'}]);
+const t=table(['유형','항목','수령자','금액','비고'],rows,['','합계','',f(D.expTotal),''],['','','','r','']);
+t.querySelectorAll('tbody tr').forEach((tr,i)=>{const td=tr.firstChild;const sp=E('span',{className:'tag g-'+(D.exps[i].type.slice(0,2)==='분배'?'분배':D.exps[i].type)},D.exps[i].type);td.textContent='';td.appendChild(sp);});
+document.getElementById('s-exp').appendChild(hide(t,[4]));}
+document.getElementById('foot').textContent={{FOOT}};
+const tabs=[['dist','분배표'],['sales','판매'],['exp','경비·차감']];
+const nav=document.getElementById('nav');
+tabs.forEach(t=>{const a=E('a',{href:'#'+t[0]},t[1]);a.dataset.t=t[0];nav.appendChild(a);});
+function show(){let h=(location.hash||'#dist').slice(1);if(!tabs.some(t=>t[0]===h))h='dist';tabs.forEach(t=>{document.getElementById('s-'+t[0]).classList.toggle('on',t[0]===h);});nav.querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.dataset.t===h));}
+addEventListener('hashchange',show);show();
+</script></body></html>
