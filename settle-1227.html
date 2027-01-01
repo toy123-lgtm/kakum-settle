@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>카오스 자쿰 정산 · 12월 27일 회차</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--line:#e3e6ea;--tx:#1d2330;--mu:#6b7482;--ac:#1c6a65;--ac2:#e8f3f2;--red:#c0392b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 -apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 2px}.sub{color:var(--mu);font-size:13px;margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}.tile span{display:block;color:var(--mu);font-size:12px}.tile b{font-size:17px}
+nav{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+nav a{padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--tx);text-decoration:none;font-weight:600}
+nav a.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+table{border-collapse:collapse;width:100%}th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{background:#eef0f3;font-size:12.5px;color:#444}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}td.c,th.c{text-align:center}
+td.note{white-space:normal;color:var(--mu);min-width:160px}tfoot td{font-weight:700;background:#fafbfc}
+.t1{color:#0b7a75;font-weight:700}.t2{color:#b86e00;font-weight:700}
+.tag{display:inline-block;padding:1px 9px;border-radius:999px;color:#fff;font-size:12px;font-weight:700}
+.g-실비{background:#c2410c}.g-구인{background:#1c6a65}.g-분배{background:#6d4fc2}.g-뿌리기{background:#2b6cb0}.g-기타{background:#6b7280}
+.ban{background:#fff7e0;border:1px solid #f0d78c;border-radius:10px;padding:9px 12px;margin-bottom:10px;font-weight:600}
+.foot{color:var(--mu);font-size:12.5px;margin-top:10px}.hl{background:var(--ac2)}
+.hm{}@media(max-width:640px){td.note{min-width:110px}.hm{display:none}th,td{padding:7px 6px;font-size:13px}.wrap{padding:10px}}
+.sec{display:none}.sec.on{display:block}
+</style></head><body><div class="wrap">
+<h1>카오스 자쿰 정산 · <span id="lb"></span></h1>
+<div class="sub" id="sub"></div>
+
+<div class="tiles" id="tiles"></div>
+<nav id="nav"></nav>
+<div class="sec panel" id="s-dist"></div>
+<div class="sec panel" id="s-sales"></div>
+<div class="sec panel" id="s-exp"></div>
+<div class="foot" id="foot"></div>
+</div>
+<script>
+const D={"label":"12월 27일 회차","manager":"표웅식","feeRate":5.0,"updated":"1/1","total":1395142921,"expTotal":8000000,"budget":1387142921,"attN":20,"unit1":32541172,"unit2":36815973,"distributed":1387142920,"leftover":1,"sales":[{"item":"확정 투구 (1트 1순위, 내판)","trt":"1","method":"직접 교환","qty":1,"unit":10000000,"gross":10000000,"net":9500000,"note":"사고로 내판 · 전사설계사 1,000만"},{"item":"확정 투구 (1트 2순위, 내판)","trt":"1","method":"직접 교환","qty":1,"unit":10000000,"gross":10000000,"net":9500000,"note":"사고로 내판 · 홍연화 1,000만"},{"item":"순록의 우유","trt":"1","method":"거래소","qty":64,"unit":5400,"gross":345600,"net":328320,"note":""},{"item":"엘릭서","trt":"1","method":"거래소","qty":49,"unit":7000,"gross":343000,"net":325850,"note":""},{"item":"파워 엘릭서","trt":"1","method":"거래소","qty":35,"unit":13433,"gross":470155,"net":446647,"note":""},{"item":"황혼의 이슬","trt":"1","method":"거래소","qty":61,"unit":6749,"gross":411689,"net":391105,"note":""},{"item":"장비 상점 판매","trt":"1","method":"상점·직접","qty":1,"unit":2050000,"gross":2050000,"net":2050000,"note":"상점 판매: 배틀해머 47만 + 코브라스티어 40만 + 제드버그 47만 + 헬버드 40만 + 크롬 31만 = 205만"},{"item":"혼돈의 주문서","trt":"1","method":"거래소","qty":1,"unit":12300000,"gross":12300000,"net":11685000,"note":""},{"item":"알버프 쉐어 판매","trt":"1","method":"직접 교환","qty":1,"unit":3000000,"gross":3000000,"net":2850000,"note":"알버프 쉐어 판매 수익"},{"item":"[마북] 메이플 용사30","trt":"1","method":"거래소","qty":1,"unit":649999999,"gross":649999999,"net":617499999,"note":""},{"item":"확정 투구 (2트 1순위 동구빅사)","trt":"2","method":"직접 교환","qty":1,"unit":45000000,"gross":45000000,"net":42750000,"note":"동구빅사 구매 · 구인 뀨잉꾸잉"},{"item":"확정 투구 (2트 2순위 노콤훈이)","trt":"2","method":"직접 교환","qty":1,"unit":48000000,"gross":48000000,"net":45600000,"note":"노콤훈이 구매 · 구인 고삼면"},{"item":"3순위 투구 (마이톱트, 내판)","trt":"2","method":"직접 교환","qty":1,"unit":20000000,"gross":20000000,"net":19000000,"note":"스킬님 지인 구매 · 구인 인센 없음"},{"item":"순록의 우유","trt":"2","method":"거래소","qty":64,"unit":5400,"gross":345600,"net":328320,"note":""},{"item":"엘릭서","trt":"2","method":"거래소","qty":45,"unit":7000,"gross":315000,"net":299250,"note":""},{"item":"파워 엘릭서","trt":"2","method":"거래소","qty":43,"unit":13433,"gross":577619,"net":548738,"note":""},{"item":"황혼의 이슬","trt":"2","method":"거래소","qty":60,"unit":6749,"gross":404940,"net":384693,"note":""},{"item":"장비 상점 판매","trt":"2","method":"상점·직접","qty":1,"unit":2470000,"gross":2470000,"net":2470000,"note":"상점 판매: 다크 아룬드 35만 + 스파타 48만 + 골든 스미스해머 45만 + 코브라스티어 40만 + 커세어 34만 + 캐스터스 45만 = 247만"},{"item":"혼돈의 주문서","trt":"2","method":"거래소","qty":1,"unit":12300000,"gross":12300000,"net":11685000,"note":""},{"item":"[마북] 메이플 용사30","trt":"2","method":"거래소","qty":1,"unit":649999999,"gross":649999999,"net":617499999,"note":""}],"exps":[{"type":"실비","name":"알버프 구입","to":"표웅식","amount":3000000,"note":"실비 환급 (알버프 300만)"},{"type":"실비","name":"영메 구입","to":"표웅식","amount":1000000,"note":"실비 환급 (영메 100만)"},{"type":"구인","name":"구인 인센 (1트 1순위)","to":"","amount":0,"note":"확정 투구 판매액의 1%"},{"type":"구인","name":"구인 인센 (1트 2순위)","to":"","amount":0,"note":"확정 투구 판매액의 1%"},{"type":"구인","name":"구인 인센 (2트 1순위)","to":"뀨잉꾸잉","amount":0,"note":"12/27 1회성 · 구인 인센 없음"},{"type":"구인","name":"구인 인센 (2트 2순위)","to":"고삼면","amount":0,"note":"12/27 1회성 · 구인 인센 없음"},{"type":"뿌리기","name":"뿌리기 (표웅식 8개)","to":"표웅식","amount":4000000,"note":"개당 50만 × 8"},{"type":"분배 인센","name":"분배 인센","to":"표웅식","amount":0,"note":"수수료 후 수익의 1%, 상한 2,000,000"}],"rows":[{"name":"킹퐁핑퐁","job":"히어로","r1":100,"r2":100,"share":69357146,"adjust":0,"deduct":0,"exp":0,"total":69357146,"p1":69357146,"p2":0},{"name":"꼴동","job":"히어로","r1":100,"r2":100,"share":69357146,"adjust":0,"deduct":0,"exp":0,"total":69357146,"p1":69357146,"p2":0},{"name":"새싹대장님","job":"바이퍼","r1":100,"r2":100,"share":69357146,"adjust":0,"deduct":0,"exp":0,"total":69357146,"p1":69357146,"p2":0},{"name":"뀨쀼토","job":"팔라딘","r1":100,"r2":100,"share":69357146,"adjust":0,"deduct":0,"exp":0,"total":69357146,"p1":69357146,"p2":0},{"name":"신구이","job":"다크나이트","r1":100,"r2":100,"share":69357146,"adjust":0,"deduct":0,"exp":0,"total":69357146,"p1":69357146,"p2":0},{"name":"최쭌규","job":"비숍","r1":100,"r2":100,"share":69357146,"adjust":0,"deduct":0,"exp":0,"total":69357146,"p1":69357146,"p2":0},{"name":"전사설계사","job":"다크나이트","r1":100,"r2":100,"share":69357146,"adjust":0,"deduct":0,"exp":0,"total":69357146,"p1":69357146,"p2":0},{"name":"하니뀽","job":"나이트로드","r1":100,"r2":100,"share":69357146,"adjust":0,"deduct":0,"exp":0,"total":69357146,"p1":69357146,"p2":0},{"name":"국또죽","job":"나이트로드","r1":100,"r2":100,"share":69357146,"adjust":0,"deduct":0,"exp":0,"total":69357146,"p1":69357146,"p2":0},{"name":"실떡","job":"나이트로드","r1":100,"r2":100,"share":69357146,"adjust":0,"deduct":0,"exp":0,"total":69357146,"p1":69357146,"p2":0},{"name":"XingXing","job":"신궁","r1":100,"r2":100,"share":69357146,"adjust":0,"deduct":0,"exp":0,"total":69357146,"p1":69357146,"p2":0},{"name":"달이잠든바다","job":"비숍","r1":100,"r2":100,"share":69357146,"adjust":0,"deduct":0,"exp":0,"total":69357146,"p1":69357146,"p2":0},{"name":"좌우중간","job":"다크나이트","r1":100,"r2":100,"share":69357146,"adjust":0,"deduct":0,"exp":0,"total":69357146,"p1":69357146,"p2":0},{"name":"표웅식","job":"나이트로드","r1":100,"r2":100,"share":69357146,"adjust":0,"deduct":0,"exp":8000000,"total":77357146,"p1":77357147,"p2":-1},{"name":"고삼면","job":"다크나이트","r1":100,"r2":100,"share":69357146,"adjust":0,"deduct":0,"exp":0,"total":69357146,"p1":69357146,"p2":0},{"name":"스킬이뭐에용","job":"나이트로드","r1":100,"r2":100,"share":69357146,"adjust":0,"deduct":0,"exp":0,"total":69357146,"p1":69357146,"p2":0},{"name":"토벤이국룰","job":"보우마스터","r1":100,"r2":100,"share":69357146,"adjust":0,"deduct":0,"exp":0,"total":69357146,"p1":69357146,"p2":0},{"name":"쿠리니","job":"비숍","r1":100,"r2":100,"share":69357146,"adjust":0,"deduct":0,"exp":0,"total":69357146,"p1":69357146,"p2":0},{"name":"쏭화","job":"섀도어","r1":100,"r2":100,"share":69357146,"adjust":0,"deduct":0,"exp":0,"total":69357146,"p1":69357146,"p2":0},{"name":"뀨잉꾸잉","job":"비숍","r1":100,"r2":100,"share":69357146,"adjust":0,"deduct":0,"exp":0,"total":69357146,"p1":69357146,"p2":0}]};
+const f=n=>Math.round(n).toLocaleString('en-US');
+const E=(t,a,x)=>{const e=document.createElement(t);if(a)for(const k in a)e[k]=a[k];if(x!=null)e.textContent=x;return e;};
+document.getElementById('lb').textContent=D.label;
+document.getElementById('sub').textContent='읽기 전용 · 정산 담당 '+D.manager+(D.updated?' · 갱신 '+D.updated:'');
+const tiles=[['총 판매(수수료 후)',f(D.total)],['경비·인센 합계',f(D.expTotal)],['분배 예산',f(D.budget)],['출발 인원',D.attN+'명'],['1트 100%당',f(D.unit1)],['2트 100%당',f(D.unit2)]];
+const tl=document.getElementById('tiles');tiles.forEach(t=>{const d=E('div',{className:'tile'});d.appendChild(E('span',0,t[0]));d.appendChild(E('b',0,t[1]));tl.appendChild(d);});
+function hide(t,idx){t.querySelectorAll('tr').forEach(tr=>idx.forEach(i=>tr.children[i]&&tr.children[i].classList.add('hm')));return t;}
+function table(heads,rows,foot,aligns){const t=E('table');const th=E('thead'),tr=E('tr');heads.forEach((h,i)=>tr.appendChild(E('th',{className:aligns[i]||''},h)));th.appendChild(tr);t.appendChild(th);const tb=E('tbody');rows.forEach(r=>{const tr=E('tr');r.forEach((v,i)=>{let td;if(v&&typeof v==='object'){td=E('td',{className:(aligns[i]||'')+(v.cls?' '+v.cls:'')},v.t);}else td=E('td',{className:aligns[i]||''},v);tr.appendChild(td);});tb.appendChild(tr);});t.appendChild(tb);if(foot){const tf=E('tfoot'),tr=E('tr');foot.forEach((v,i)=>tr.appendChild(E('td',{className:aligns[i]||''},v)));tf.appendChild(tr);t.appendChild(tf);}return t;}
+const hasAdj=D.rows.some(r=>r.adjust||r.deduct);
+{const heads=['No','닉네임','직업','1트 %','2트 %','분배금','경비·인센'].concat(hasAdj?['조정']:[]).concat(['총 수령액']).concat(D.payer?['① '+D.payer+' 지급','② '+D.mgr+' 지급']:[]);
+const al=['c','','','r','r','r','r'].concat(hasAdj?['r']:[]).concat(['r']).concat(D.payer?['r','r']:[]);
+const rows=D.rows.map((r,i)=>[String(i+1),r.name,r.job,r.r1+'%',r.r2+'%',f(r.share),r.exp?f(r.exp):'-'].concat(hasAdj?[(r.adjust-r.deduct)?f(r.adjust-r.deduct):'-']:[]).concat([{t:f(r.total),cls:'hl'}]).concat(D.payer?[f(r.p1),f(r.p2)]:[]));
+const s=k=>D.rows.reduce((a,r)=>a+r[k],0);
+const foot=['','합계','','','',f(s('share')),f(s('exp'))].concat(hasAdj?[f(s('adjust')-s('deduct'))]:[]).concat([f(s('total'))]).concat(D.payer?[f(s('p1')),f(s('p2'))]:[]);
+document.getElementById('s-dist').appendChild(hide(table(heads,rows,foot,al),[0,2,3,4]));}
+{const rows=D.sales.map((r,i)=>[String(i+1),r.item,{t:r.trt+'트',cls:'t'+r.trt},r.method,f(r.qty),f(r.unit),f(r.gross),f(r.net),{t:r.note,cls:'note'}]);
+const foot=['','합계','','','','',f(D.sales.reduce((a,r)=>a+r.gross,0)),f(D.total),''];
+document.getElementById('s-sales').appendChild(hide(table(['No','물품','트','방식','수량','단가','판매 총액','수수료 후','비고'],rows,foot,['c','','c','','r','r','r','r','']),[0,3,5,6]));}
+{const rows=D.exps.map(e=>[{t:e.type,cls:''},e.name,e.to||'-',f(e.amount),{t:e.note,cls:'note'}]);
+const t=table(['유형','항목','수령자','금액','비고'],rows,['','합계','',f(D.expTotal),''],['','','','r','']);
+t.querySelectorAll('tbody tr').forEach((tr,i)=>{const td=tr.firstChild;const sp=E('span',{className:'tag g-'+(D.exps[i].type.slice(0,2)==='분배'?'분배':D.exps[i].type)},D.exps[i].type);td.textContent='';td.appendChild(sp);});
+document.getElementById('s-exp').appendChild(hide(t,[4]));}
+document.getElementById('foot').textContent="수수료: 거래소·직접 교환 5%, 상점 판매 0%. 분배금 합계 1,387,142,920 + 정수 내림 잔액 1 = 분배 예산 1,387,142,921. 이 페이지는 정산 시트에서 자동으로 만들어지며 수정할 수 없습니다.";
+const tabs=[['dist','분배표'],['sales','판매'],['exp','경비·차감']];
+const nav=document.getElementById('nav');
+tabs.forEach(t=>{const a=E('a',{href:'#'+t[0]},t[1]);a.dataset.t=t[0];nav.appendChild(a);});
+function show(){let h=(location.hash||'#dist').slice(1);if(!tabs.some(t=>t[0]===h))h='dist';tabs.forEach(t=>{document.getElementById('s-'+t[0]).classList.toggle('on',t[0]===h);});nav.querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.dataset.t===h));}
+addEventListener('hashchange',show);show();
+</script></body></html>
